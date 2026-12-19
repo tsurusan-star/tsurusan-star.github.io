@@ -20,4 +20,502 @@
       --accent: #38bdf8;
       --accent-2: #f59e0b;
       --good: #34d399;
-      --border: rgba(
+      --border: rgba(148, 163, 184, 0.18);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: calc(14px + var(--safe-top)) 14px calc(28px + var(--safe-bottom));
+    }
+    .notice {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 19px; letter-spacing: 0.02em; }
+    .sub { font-size: 12px; color: var(--muted); }
+    select, input[type="date"], input[type="month"] {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 16px; /* iOS Safari ズーム防止 */
+      min-width: 0;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      margin-bottom: 12px;
+    }
+    .segmented button {
+      background: transparent;
+      color: var(--muted);
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .segmented button.active {
+      background: var(--surface-2);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .kpi {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .kpi .label { font-size: 11px; color: var(--muted); }
+    .kpi .val { font-size: 14px; font-weight: 700; margin-top: 3px; }
+    svg.tide {
+      width: 100%;
+      height: 170px;
+      display: block;
+      margin-top: 8px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: #bae6fd;
+    }
+    .pattern {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .pattern-title { font-weight: 700; font-size: 14px; }
+    .pattern-meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+    .charter {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .charter-rank {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-2);
+      min-width: 34px;
+    }
+    .charter-name { font-size: 13px; font-weight: 700; }
+    .charter-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .charter a {
+      flex-shrink: 0;
+      text-decoration: none;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .cal-day {
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 7px 4px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .cal-day.good { border-color: rgba(52, 211, 153, 0.55); background: rgba(52, 211, 153, 0.14); }
+    .cal-day.selected { border-color: var(--accent); outline: 1px solid var(--accent); }
+    .cal-score { display: block; font-size: 10px; color: var(--good); margin-top: 2px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="notice">
+      ※ 試作版のため、潮汐曲線・期待度スコア・遊漁船ランキングはサンプルデータです。実釣行時は各船宿・気象庁の最新情報をご確認ください。
+    </div>
+
+    <header>
+      <div>
+        <h1>Tide &amp; Bite</h1>
+        <div class="sub" id="cacheStatus">ローカルキャッシュ待機中</div>
+      </div>
+      <select id="areaSelect" aria-label="エリア選択"></select>
+    </header>
+
+    <div class="segmented" role="tablist">
+      <button id="tabDaily" class="active" type="button">日別・タイド詳細</button>
+      <button id="tabMonthly" type="button">月間おすすめ日</button>
+    </div>
+
+    <section id="viewDaily">
+      <div class="controls">
+        <input id="dateInput" type="date" aria-label="日付指定" />
+        <div class="segmented" style="margin:0;">
+          <button id="modeShore" class="active" type="button">堤防釣り</button>
+          <button id="modeBoat" type="button">船釣り</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;">
+          <strong id="summaryTitle">本日の本命タイム</strong>
+          <span class="sub" id="tideName">中潮</span>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi"><div class="label">狙い目時間帯</div><div class="val" id="bestWindow">--:--</div></div>
+          <div class="kpi"><div class="label">満潮 / 干潮</div><div class="val" id="extremes">--</div></div>
+          <div class="kpi"><div class="label">風・波目安</div><div class="val" id="seaState">--</div></div>
+        </div>
+        <svg class="tide" id="tideSvg" viewBox="0 0 480 170" aria-label="タイドグラフ"></svg>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong id="patternHeading">対象魚と釣り方パターン</strong>
+          <span class="sub" id="seasonLabel">季節</span>
+        </div>
+        <div class="chips" id="fishChips"></div>
+        <div id="patternList"></div>
+      </div>
+
+      <div class="card hidden" id="boatCard">
+        <strong>釣れてそうな遊漁船 TOP5（期待度順）</strong>
+        <div class="sub" style="margin-top:3px;">選択中の魚種・日付スコアで並び替え</div>
+        <div id="charterList" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <section id="viewMonthly" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong>月間おすすめ釣行カレンダー</strong>
+          <input id="monthInput" type="month" aria-label="月指定" />
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="card">
+        <strong>今月のピックアップ TOP5</strong>
+        <div id="topDaysList" style="margin-top:8px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "tide_and_bite_state_v1";
+    const AREAS = [
+      { id: "akashi", name: "神戸・明石周辺", wind: "北西 4m / 波 0.8m" },
+      { id: "awaji", name: "淡路島エリア", wind: "北 5m / 波 1.0m" },
+      { id: "sanin", name: "山陰・北部エリア", wind: "西 6m / 波 1.4m" }
+    ];
+    const PATTERNS = {
+      shore: [
+        { fish: "メバル", rig: "ジグ単 1.0〜2.0g / フロート", depth: "表層〜中層・常夜灯際", tip: "上げ三分〜満潮前後のスロー巻き" },
+        { fish: "アジ", rig: "アジング 1.5g / サビキ", depth: "ボトム〜中層", tip: "夕マズメの時合いに手返し重視" },
+        { fish: "ガシラ", rig: "ブラクリ・テキサス", depth: "敷石・テトラの穴", tip: "潮止まり前後でも底ネチで反応" }
+      ],
+      boat: [
+        { fish: "タチウオ", rig: "ジギング 100〜150g / テンヤ", depth: "水深 40〜80m", tip: "タナ指定を刻みつつフォールを意識" },
+        { fish: "青物", rig: "ブレードジギング / 落とし込み", depth: "ボトム〜中層", tip: "潮が効く時間帯にリアクション狙い" },
+        { fish: "マダイ", rig: "タイラバ 60〜120g", depth: "ボトム〜巻き上げ15m", tip: "等速巻き＋潮変わりのHIT率高め" }
+      ]
+    };
+    const BOAT_CHARTERS = [
+      { area: "akashi", fish: "タチウオ", name: "明石海峡丸（サンプル）", note: "ドラゴン狙い・朝便中心", score: 94, url: "https://example.com/charter/1" },
+      { area: "akashi", fish: "青物", name: "播磨シーライン（サンプル）", note: "ブレードジギング好調", score: 91, url: "https://example.com/charter/2" },
+      { area: "akashi", fish: "マダイ", name: "海峡フィッシャーズ（サンプル）", note: "タイラバ数釣り実績", score: 88, url: "https://example.com/charter/3" },
+      { area: "awaji", fish: "マダイ", name: "淡路サンライズ丸（サンプル）", note: "シャロー攻略・初心者案内◎", score: 92, url: "https://example.com/charter/4" },
+      { area: "awaji", fish: "青物", name: "鳴門ゲート船団（サンプル）", note: "潮目直撃のキャスティング便", score: 89, url: "https://example.com/charter/5" },
+      { area: "sanin", fish: "青物", name: "日本海ディープ丸（サンプル）", note: "ジギング・泳がせ対応", score: 90, url: "https://example.com/charter/6" }
+    ];
+
+    const state = {
+      areaId: "akashi",
+      dateStr: new Date().toISOString().slice(0, 10),
+      mode: "shore",
+      selectedFish: "ALL",
+      view: "daily"
+    };
+
+    function loadCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        Object.assign(state, parsed.state || {});
+        document.getElementById("cacheStatus").textContent = "キャッシュ復元: " + (parsed.savedAt || "");
+      } catch (_) {}
+    }
+
+    function saveCache() {
+      const savedAt = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, savedAt }));
+        document.getElementById("cacheStatus").textContent = "保存済 (" + savedAt + ")";
+      } catch (_) {}
+    }
+
+    function daySeed(dateStr) {
+      return dateStr.split("-").reduce((acc, n) => acc * 31 + Number(n), 7);
+    }
+
+    function tideSeries(dateStr) {
+      const seed = daySeed(dateStr) % 360;
+      const pts = [];
+      for (let h = 0; h <= 24; h++) {
+        const rad = ((h * 30 + seed) * Math.PI) / 180;
+        const cm = Math.round(105 + 65 * Math.sin(rad) + 18 * Math.cos(rad * 2));
+        pts.push({ h, cm });
+      }
+      return pts;
+    }
+
+    function tideLabel(dateStr) {
+      const d = new Date(dateStr + "T00:00:00");
+      const phase = ((d.getTime() / 86400000) % 29.5 + 29.5) % 29.5;
+      if (phase < 2 || (phase > 13.5 && phase < 16.5)) return "大潮";
+      if (phase < 6 || (phase > 17 && phase < 21)) return "中潮";
+      if (phase < 10 || phase > 24) return "小潮";
+      return "若潮・長潮";
+    }
+
+    function renderTideSvg(pts) {
+      const svg = document.getElementById("tideSvg");
+      const w = 480, h = 170, padX = 24, padY = 20;
+      const maxCm = 210;
+      const toX = (hour) => padX + (hour / 24) * (w - padX * 2);
+      const toY = (cm) => h - padY - (cm / maxCm) * (h - padY * 2);
+
+      const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${toX(p.h).toFixed(1)},${toY(p.cm).toFixed(1)}`).join(" ");
+      const areaPath = `${linePath} L${toX(24)},${h - padY} L${toX(0)},${h - padY} Z`;
+
+      svg.innerHTML = `
+        <rect x="${toX(5)}" y="${padY}" width="${toX(8) - toX(5)}" height="${h - padY * 2}" fill="rgba(52,211,153,0.14)" />
+        <rect x="${toX(16.5)}" y="${padY}" width="${toX(19) - toX(16.5)}" height="${h - padY * 2}" fill="rgba(52,211,153,0.14)" />
+        <path d="${areaPath}" fill="rgba(56,189,248,0.18)" />
+        <path d="${linePath}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
+        <text x="${toX(5) + 4}" y="14" fill="#34d399" font-size="11">朝マズメ</text>
+        <text x="${toX(16.5) + 4}" y="14" fill="#34d399" font-size="11">夕マズメ</text>
+      `;
+    }
+
+    function renderDaily() {
+      const area = AREAS.find((a) => a.id === state.areaId) || AREAS[0];
+      const pts = tideSeries(state.dateStr);
+      const tides = tideLabel(state.dateStr);
+      const d = new Date(state.dateStr + "T00:00:00");
+      const month = d.getMonth() + 1;
+
+      document.getElementById("dateInput").value = state.dateStr;
+      document.getElementById("monthInput").value = state.dateStr.slice(0, 7);
+      document.getElementById("tideName").textContent = tides;
+      document.getElementById("bestWindow").textContent = "05:30–08:00";
+      document.getElementById("extremes").textContent = "満06:40 / 干13:10";
+      document.getElementById("seaState").textContent = area.wind;
+      document.getElementById("seasonLabel").textContent = `${month}月パターン`;
+
+      document.getElementById("modeShore").classList.toggle("active", state.mode === "shore");
+      document.getElementById("modeBoat").classList.toggle("active", state.mode === "boat");
+      document.getElementById("boatCard").classList.toggle("hidden", state.mode !== "boat");
+
+      renderTideSvg(pts);
+
+      const items = PATTERNS[state.mode];
+      const chipsEl = document.getElementById("fishChips");
+      const fishNames = ["ALL", ...items.map((x) => x.fish)];
+      if (!fishNames.includes(state.selectedFish)) state.selectedFish = "ALL";
+
+      chipsEl.innerHTML = fishNames.map((f) =>
+        `<button class="chip ${state.selectedFish === f ? "active" : ""}" data-fish="${f}" type="button">${f === "ALL" ? "すべて" : f}</button>`
+      ).join("");
+      chipsEl.querySelectorAll(".chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedFish = btn.dataset.fish;
+          saveCache();
+          renderDaily();
+        });
+      });
+
+      const filtered = state.selectedFish === "ALL" ? items : items.filter((x) => x.fish === state.selectedFish);
+      document.getElementById("patternList").innerHTML = filtered.map((p) => `
+        <div class="pattern">
+          <div class="pattern-title">${p.fish}</div>
+          <div class="pattern-meta">仕掛け: ${p.rig} ／ レンジ: ${p.depth}<br/>狙い方: ${p.tip}</div>
+        </div>
+      `).join("");
+
+      if (state.mode === "boat") {
+        const list = BOAT_CHARTERS
+          .filter((c) => c.area === state.areaId && (state.selectedFish === "ALL" || c.fish === state.selectedFish))
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 5);
+        const fallback = list.length ? list : BOAT_CHARTERS.slice().sort((a, b) => b.score - a.score).slice(0, 5);
+        document.getElementById("charterList").innerHTML = fallback.map((c, idx) => `
+          <div class="charter">
+            <div class="charter-rank">${idx + 1}位</div>
+            <div style="flex:1;min-width:0;">
+              <div class="charter-name">${c.name} <span class="sub">(${c.fish} / ${c.score}pt)</span></div>
+              <div class="charter-note">${c.note}</div>
+            </div>
+            <a href="${c.url}" target="_blank" rel="noopener noreferrer">詳細 ↗</a>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderMonthly() {
+      const ym = document.getElementById("monthInput").value || state.dateStr.slice(0, 7);
+      const [y, m] = ym.split("-").map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const rows = [];
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const ds = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const score = 60 + (daySeed(ds) % 38);
+        rows.push({ day, ds, score });
+      }
+
+      const calGrid = document.getElementById("calGrid");
+      calGrid.innerHTML = rows.map((r) => `
+        <button class="cal-day ${r.score >= 82 ? "good" : ""} ${r.ds === state.dateStr ? "selected" : ""}" data-date="${r.ds}" type="button">
+          ${r.day}
+          <span class="cal-score">${r.score}</span>
+        </button>
+      `).join("");
+
+      calGrid.querySelectorAll(".cal-day").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.dateStr = btn.dataset.date;
+          switchView("daily");
+          saveCache();
+          renderDaily();
+        });
+      });
+
+      const top5 = rows.slice().sort((a, b) => b.score - a.score).slice(0, 5);
+      document.getElementById("topDaysList").innerHTML = top5.map((r, i) => `
+        <div class="charter">
+          <div class="charter-rank">${i + 1}位</div>
+          <div style="flex:1;">
+            <div class="charter-name">${r.ds}（期待度 ${r.score}pt）</div>
+            <div class="charter-note">${tideLabel(r.ds)}・朝夕マズメ狙い</div>
+          </div>
+          <button class="chip" data-jump="${r.ds}" type="button">開く</button>
+        </div>
+      `).join("");
+
+      document.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.dateStr = btn.dataset.jump;
+          switchView("daily");
+          saveCache();
+          renderDaily();
+        });
+      });
+    }
+
+    function switchView(view) {
+      state.view = view;
+      document.getElementById("tabDaily").classList.toggle("active", view === "daily");
+      document.getElementById("tabMonthly").classList.toggle("active", view === "monthly");
+      document.getElementById("viewDaily").classList.toggle("hidden", view !== "daily");
+      document.getElementById("viewMonthly").classList.toggle("hidden", view !== "monthly");
+      if (view === "monthly") renderMonthly();
+    }
+
+    function init() {
+      loadCache();
+      const sel = document.getElementById("areaSelect");
+      sel.innerHTML = AREAS.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
+      sel.value = state.areaId;
+
+      sel.addEventListener("change", () => { state.areaId = sel.value; saveCache(); renderDaily(); });
+      document.getElementById("dateInput").addEventListener("change", (e) => {
+        if (e.target.value) { state.dateStr = e.target.value; saveCache(); renderDaily(); }
+      });
+      document.getElementById("monthInput").addEventListener("change", renderMonthly);
+      document.getElementById("modeShore").addEventListener("click", () => { state.mode = "shore"; saveCache(); renderDaily(); });
+      document.getElementById("modeBoat").addEventListener("click", () => { state.mode = "boat"; saveCache(); renderDaily(); });
+      document.getElementById("tabDaily").addEventListener("click", () => switchView("daily"));
+      document.getElementById("tabMonthly").addEventListener("click", () => switchView("monthly"));
+
+      renderDaily();
+    }
+
+    init();
+  </script>
+</body>
+</html>
