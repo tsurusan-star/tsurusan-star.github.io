@@ -205,7 +205,7 @@
 <body>
   <div class="app">
     <div class="notice">
-      ※ 試作版のため、潮汐曲線・期待度スコア・遊漁船ランキングはサンプルデータです。実釣行時は各船宿・気象庁の最新情報をご確認ください。
+      ※ 風・波は Open-Meteo を利用（30分キャッシュ）。潮汐曲線・期待度スコア・遊漁船ランキングはサンプルデータのため、実釣行時は各船宿・気象庁の最新情報をご確認ください。
     </div>
 
     <header>
@@ -276,11 +276,22 @@
 
   <script>
     const STORAGE_KEY = "tide_and_bite_state_v1";
+    const SEA_CACHE_TTL_MS = 30 * 60 * 1000;
+
     const AREAS = [
-      { id: "akashi", name: "神戸・明石周辺", wind: "北西 4m / 波 0.8m" },
-      { id: "awaji", name: "淡路島エリア", wind: "北 5m / 波 1.0m" },
-      { id: "sanin", name: "山陰・北部エリア", wind: "西 6m / 波 1.4m" }
+      // --- 瀬戸内・大阪湾・四国 ---
+      { id: "kobe",    name: "神戸（垂水・須磨・神戸港）",   lat: 34.63, lon: 135.06, wind: "北西 4m / 波 0.7m" },
+      { id: "akashi",  name: "明石（明石海峡周辺）",         lat: 34.64, lon: 134.99, wind: "北西 5m / 波 0.9m" },
+      { id: "awaji",   name: "淡路島（岩屋・洲本・南あわじ）", lat: 34.34, lon: 134.90, wind: "北 5m / 波 1.0m" },
+      { id: "osaka",   name: "大阪湾（泉南・岬・関空沖）",   lat: 34.43, lon: 135.24, wind: "北西 4m / 波 0.8m" },
+      { id: "shikoku", name: "四国（鳴門・徳島・高松周辺）", lat: 34.18, lon: 134.61, wind: "北 5m / 波 1.1m" },
+
+      // --- 日本海側（若狭湾・丹後） ---
+      { id: "fukui",   name: "福井（敦賀・小浜・若狭湾）",   lat: 35.65, lon: 136.07, wind: "西 6m / 波 1.5m" },
+      { id: "maizuru", name: "舞鶴（舞鶴湾・冠島周辺）",     lat: 35.48, lon: 135.39, wind: "北西 6m / 波 1.4m" },
+      { id: "tango",   name: "丹後（宮津・伊根・経ヶ岬）",   lat: 35.75, lon: 135.22, wind: "北西 7m / 波 1.6m" }
     ];
+
     const PATTERNS = {
       shore: [
         { fish: "メバル", rig: "ジグ単 1.0〜2.0g / フロート", depth: "表層〜中層・常夜灯際", tip: "上げ三分〜満潮前後のスロー巻き" },
@@ -293,22 +304,89 @@
         { fish: "マダイ", rig: "タイラバ 60〜120g", depth: "ボトム〜巻き上げ15m", tip: "等速巻き＋潮変わりのHIT率高め" }
       ]
     };
+
     const BOAT_CHARTERS = [
-      { area: "akashi", fish: "タチウオ", name: "明石海峡丸（サンプル）", note: "ドラゴン狙い・朝便中心", score: 94, url: "https://example.com/charter/1" },
-      { area: "akashi", fish: "青物", name: "播磨シーライン（サンプル）", note: "ブレードジギング好調", score: 91, url: "https://example.com/charter/2" },
-      { area: "akashi", fish: "マダイ", name: "海峡フィッシャーズ（サンプル）", note: "タイラバ数釣り実績", score: 88, url: "https://example.com/charter/3" },
-      { area: "awaji", fish: "マダイ", name: "淡路サンライズ丸（サンプル）", note: "シャロー攻略・初心者案内◎", score: 92, url: "https://example.com/charter/4" },
-      { area: "awaji", fish: "青物", name: "鳴門ゲート船団（サンプル）", note: "潮目直撃のキャスティング便", score: 89, url: "https://example.com/charter/5" },
-      { area: "sanin", fish: "青物", name: "日本海ディープ丸（サンプル）", note: "ジギング・泳がせ対応", score: 90, url: "https://example.com/charter/6" }
+      { area: "akashi",  fish: "タチウオ", name: "明石海峡丸（サンプル）", note: "ドラゴン狙い・朝便中心", score: 94, url: "https://example.com/charter/1" },
+      { area: "akashi",  fish: "青物",     name: "播磨シーライン（サンプル）", note: "ブレードジギング好調", score: 91, url: "https://example.com/charter/2" },
+      { area: "kobe",    fish: "マダイ",   name: "神戸港フィッシャーズ（サンプル）", note: "タイラバ数釣り実績", score: 88, url: "https://example.com/charter/3" },
+      { area: "awaji",   fish: "マダイ",   name: "淡路サンライズ丸（サンプル）", note: "シャロー攻略・初心者案内◎", score: 92, url: "https://example.com/charter/4" },
+      { area: "osaka",   fish: "タチウオ", name: "泉南マリン（サンプル）", note: "テンヤ・ジギング乗合", score: 89, url: "https://example.com/charter/5" },
+      { area: "shikoku", fish: "青物",     name: "鳴門ゲート船団（サンプル）", note: "潮目直撃のキャスティング便", score: 90, url: "https://example.com/charter/6" },
+      { area: "fukui",   fish: "青物",     name: "若狭ディープ丸（サンプル）", note: "ジギング・泳がせ対応", score: 90, url: "https://example.com/charter/7" },
+      { area: "maizuru", fish: "青物",     name: "舞鶴オーシャン（サンプル）", note: "冠島周辺・落とし込み便", score: 87, url: "https://example.com/charter/8" },
+      { area: "tango",   fish: "青物",     name: "丹後シーガイド（サンプル）", note: "経ヶ岬沖・ジギング実績", score: 93, url: "https://example.com/charter/9" }
     ];
 
     const state = {
-      areaId: "akashi",
+      areaId: "kobe",
       dateStr: new Date().toISOString().slice(0, 10),
       mode: "shore",
       selectedFish: "ALL",
       view: "daily"
     };
+
+    function degToDir(deg) {
+      if (typeof deg !== "number" || Number.isNaN(deg)) return "";
+      const dirs = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
+      return dirs[Math.round(deg / 22.5) % 16];
+    }
+
+    function formatSeaText(windSpeedMs, windDirDeg, waveHeightM) {
+      const dir = degToDir(windDirDeg);
+      const windPart = typeof windSpeedMs === "number"
+        ? `${dir ? dir + " " : ""}${windSpeedMs.toFixed(1)}m`
+        : "--m";
+      const wavePart = typeof waveHeightM === "number"
+        ? `波 ${waveHeightM.toFixed(1)}m`
+        : "波 --m";
+      return `${windPart} / ${wavePart}`;
+    }
+
+    async function fetchSeaCondition(area) {
+      const cacheKey = `tide_bite_sea_${area.id}`;
+      let staleText = null;
+
+      try {
+        const raw = localStorage.getItem(cacheKey);
+        if (raw) {
+          const cached = JSON.parse(raw);
+          staleText = cached.text;
+          if (Date.now() - cached.ts < SEA_CACHE_TTL_MS && cached.text) {
+            return { text: cached.text, source: "cache" };
+          }
+        }
+      } catch (_) {}
+
+      const weatherUrl =
+        `https://api.open-meteo.com/v1/forecast?latitude=${area.lat}&longitude=${area.lon}` +
+        `&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo`;
+      const marineUrl =
+        `https://marine-api.open-meteo.com/v1/marine?latitude=${area.lat}&longitude=${area.lon}` +
+        `&current=wave_height&timezone=Asia%2FTokyo`;
+
+      try {
+        const [wRes, mRes] = await Promise.all([fetch(weatherUrl), fetch(marineUrl)]);
+        const wJson = wRes.ok ? await wRes.json() : null;
+        const mJson = mRes.ok ? await mRes.json() : null;
+
+        const windSpeed = wJson?.current?.wind_speed_10m;
+        const windDir = wJson?.current?.wind_direction_10m;
+        const waveHeight = mJson?.current?.wave_height;
+
+        if (typeof windSpeed !== "number" && typeof waveHeight !== "number") {
+          throw new Error("Empty marine response");
+        }
+
+        const text = formatSeaText(windSpeed, windDir, waveHeight);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), text }));
+        } catch (_) {}
+
+        return { text, source: "api" };
+      } catch (_) {
+        return { text: staleText || area.wind, source: "fallback" };
+      }
+    }
 
     function loadCache() {
       try {
@@ -316,6 +394,7 @@
         if (!raw) return;
         const parsed = JSON.parse(raw);
         Object.assign(state, parsed.state || {});
+        if (!AREAS.some((a) => a.id === state.areaId)) state.areaId = "kobe";
         document.getElementById("cacheStatus").textContent = "キャッシュ復元: " + (parsed.savedAt || "");
       } catch (_) {}
     }
@@ -384,8 +463,18 @@
       document.getElementById("tideName").textContent = tides;
       document.getElementById("bestWindow").textContent = "05:30–08:00";
       document.getElementById("extremes").textContent = "満06:40 / 干13:10";
-      document.getElementById("seaState").textContent = area.wind;
       document.getElementById("seasonLabel").textContent = `${month}月パターン`;
+
+      const seaEl = document.getElementById("seaState");
+      seaEl.textContent = area.wind;
+      const currentAreaId = area.id;
+      fetchSeaCondition(area).then(({ text, source }) => {
+        if (state.areaId !== currentAreaId) return;
+        seaEl.textContent = text;
+        if (source === "api") {
+          document.getElementById("cacheStatus").textContent = "海況API更新済 (Open-Meteo)";
+        }
+      });
 
       document.getElementById("modeShore").classList.toggle("active", state.mode === "shore");
       document.getElementById("modeBoat").classList.toggle("active", state.mode === "boat");
