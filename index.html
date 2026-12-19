@@ -132,9 +132,9 @@
       padding: 7px 10px;
       line-height: 1.45;
     }
-    .kpi-row {
+    .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       margin-top: 8px;
     }
@@ -146,7 +146,6 @@
     .kpi .label { font-size: 11px; color: var(--muted); }
     .kpi .val { font-size: 13px; font-weight: 700; margin-top: 3px; line-height: 1.35; }
 
-    /* インタラクティブ・タイドグラフ */
     .tide-box {
       position: relative;
       margin-top: 10px;
@@ -186,7 +185,7 @@
       position: absolute;
       top: 52px;
       right: 16px;
-      min-width: 158px;
+      min-width: 166px;
       background: rgba(15, 25, 43, 0.96);
       border: 1px solid rgba(56, 189, 248, 0.45);
       border-radius: 12px;
@@ -327,7 +326,7 @@
 <body>
   <div class="app">
     <div class="notice">
-      ※ 風・波・潮位は Open-Meteo を利用（30分/60分キャッシュ・欠損時は目安/推算補完）。月齢・月相は天文周期から演算。対象魚はエリア×季節で自動切替。期待度スコア・遊漁船ランキングはサンプルデータです。
+      ※ 風・波・潮位・水温・海流は Open-Meteo を利用（30分/60分キャッシュ・欠損時は目安補完）。月齢・スコアは潮汐/月相/水温/海流の合成演算です。
     </div>
 
     <header>
@@ -363,10 +362,12 @@
             <span id="moonText">月齢 --</span>
           </div>
         </div>
-        <div class="kpi-row">
+
+        <div class="kpi-grid">
           <div class="kpi"><div class="label">狙い目時間帯</div><div class="val" id="bestWindow">--:--</div></div>
           <div class="kpi"><div class="label">満潮 / 干潮</div><div class="val" id="extremes">--</div></div>
           <div class="kpi"><div class="label">風・波目安</div><div class="val" id="seaState">--</div></div>
+          <div class="kpi"><div class="label">水温 / 海流</div><div class="val" id="tempCurrentState">--.-℃ / --</div></div>
         </div>
 
         <div class="tide-box" id="tideBox">
@@ -388,6 +389,8 @@
             </div>
             <div class="tt-row"><span>潮位</span><strong id="ttCm">-- cm</strong></div>
             <div class="tt-row"><span>推定風</span><strong id="ttWind">-- m/s</strong></div>
+            <div class="tt-row"><span>水温</span><strong id="ttTemp">--.- ℃</strong></div>
+            <div class="tt-row"><span>海流</span><strong id="ttCurrent">--</strong></div>
           </div>
 
           <svg class="tide" id="tideSvg" viewBox="0 0 500 220" aria-label="タイドグラフ"></svg>
@@ -429,20 +432,20 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "tide_and_bite_state_v6";
+    const STORAGE_KEY = "tide_and_bite_state_v7";
     const SEA_CACHE_TTL_MS = 30 * 60 * 1000;
     const TIDE_CACHE_TTL_MS = 60 * 60 * 1000;
     const SYNODIC_MONTH = 29.53058867;
 
     const AREAS = [
-      { id: "kobe",    name: "神戸（垂水・須磨・神戸港）",   lat: 34.61, lon: 135.08, wind: "北西 4m / 波 0.7m", baseWind: 4.0 },
-      { id: "akashi",  name: "明石（明石海峡周辺）",         lat: 34.62, lon: 134.99, wind: "北西 5m / 波 0.9m", baseWind: 5.0 },
-      { id: "awaji",   name: "淡路島（岩屋・洲本・南あわじ）", lat: 34.33, lon: 134.96, wind: "北 5m / 波 1.0m",   baseWind: 5.0 },
-      { id: "osaka",   name: "大阪湾（泉南・岬・関空沖）",   lat: 34.39, lon: 135.16, wind: "北西 4m / 波 0.8m", baseWind: 4.0 },
-      { id: "shikoku", name: "四国（鳴門・徳島・高松周辺）", lat: 34.23, lon: 134.72, wind: "北 5m / 波 1.1m",   baseWind: 5.0 },
-      { id: "fukui",   name: "福井（敦賀・小浜・若狭湾）",   lat: 35.78, lon: 135.95, wind: "西 6m / 波 1.5m",   baseWind: 6.0 },
-      { id: "maizuru", name: "舞鶴（舞鶴湾・冠島周辺）",     lat: 35.73, lon: 135.43, wind: "北西 6m / 波 1.4m", baseWind: 6.0 },
-      { id: "tango",   name: "丹後（宮津・伊根・経ヶ岬）",   lat: 35.82, lon: 135.24, wind: "北西 7m / 波 1.6m", baseWind: 7.0 }
+      { id: "kobe",    name: "神戸（垂水・須磨・神戸港）",   lat: 34.61, lon: 135.08, wind: "北西 4m / 波 0.7m", baseWind: 4.0, baseTemp: 17.5, baseCurrentKt: 0.7 },
+      { id: "akashi",  name: "明石（明石海峡周辺）",         lat: 34.62, lon: 134.99, wind: "北西 5m / 波 0.9m", baseWind: 5.0, baseTemp: 17.0, baseCurrentKt: 1.8 },
+      { id: "awaji",   name: "淡路島（岩屋・洲本・南あわじ）", lat: 34.33, lon: 134.96, wind: "北 5m / 波 1.0m",   baseWind: 5.0, baseTemp: 17.8, baseCurrentKt: 1.2 },
+      { id: "osaka",   name: "大阪湾（泉南・岬・関空沖）",   lat: 34.39, lon: 135.16, wind: "北西 4m / 波 0.8m", baseWind: 4.0, baseTemp: 17.6, baseCurrentKt: 0.8 },
+      { id: "shikoku", name: "四国（鳴門・徳島・高松周辺）", lat: 34.23, lon: 134.72, wind: "北 5m / 波 1.1m",   baseWind: 5.0, baseTemp: 18.2, baseCurrentKt: 1.9 },
+      { id: "fukui",   name: "福井（敦賀・小浜・若狭湾）",   lat: 35.78, lon: 135.95, wind: "西 6m / 波 1.5m",   baseWind: 6.0, baseTemp: 16.2, baseCurrentKt: 0.6 },
+      { id: "maizuru", name: "舞鶴（舞鶴湾・冠島周辺）",     lat: 35.73, lon: 135.43, wind: "北西 6m / 波 1.4m", baseWind: 6.0, baseTemp: 16.4, baseCurrentKt: 0.7 },
+      { id: "tango",   name: "丹後（宮津・伊根・経ヶ岬）",   lat: 35.82, lon: 135.24, wind: "北西 7m / 波 1.6m", baseWind: 7.0, baseTemp: 16.5, baseCurrentKt: 0.9 }
     ];
 
     const AREA_REGION = {
@@ -583,6 +586,7 @@
     let currentTidePts = [];
     let currentHourlyWind = new Array(25).fill(4.0);
     let currentExtremes = [];
+    let currentSeaMeta = { tempC: null, currentKt: null, currentDir: "" };
 
     function getMoonInfo(dateStr) {
       const targetMs = Date.parse(`${dateStr}T12:00:00Z`);
@@ -673,21 +677,26 @@
       return `${windPart} / ${wavePart}`;
     }
 
+    function formatTempCurrent(area, meta) {
+      const tempTxt = typeof meta.tempC === "number" ? `${meta.tempC.toFixed(1)}℃` : `${area.baseTemp.toFixed(1)}℃目安`;
+      const curTxt = typeof meta.currentKt === "number"
+        ? `${meta.currentDir ? meta.currentDir + " " : ""}${meta.currentKt.toFixed(1)}kt`
+        : `${area.baseCurrentKt.toFixed(1)}kt目安`;
+      return `${tempTxt} / ${curTxt}`;
+    }
+
     async function fetchSeaCondition(area) {
-      const cacheKey = `tide_bite_sea_v6_${area.id}`;
+      const cacheKey = `tide_bite_sea_v7_${area.id}`;
       const fallbackWave = extractFallbackWave(area.wind);
-      let staleText = null;
-      let staleHourlyWind = null;
+      let stale = null;
 
       try {
         const raw = localStorage.getItem(cacheKey);
         if (raw) {
-          const cached = JSON.parse(raw);
-          staleText = cached.text;
-          staleHourlyWind = cached.hourlyWind;
-          const hasMissingWave = typeof staleText === "string" && staleText.includes("波 --m");
-          if (!hasMissingWave && Date.now() - cached.ts < SEA_CACHE_TTL_MS && cached.text) {
-            return { text: cached.text, hourlyWind: cached.hourlyWind, source: "cache" };
+          stale = JSON.parse(raw);
+          const hasMissingWave = typeof stale.text === "string" && stale.text.includes("波 --m");
+          if (!hasMissingWave && Date.now() - stale.ts < SEA_CACHE_TTL_MS && stale.text) {
+            return { ...stale, source: "cache" };
           }
         }
       } catch (_) {}
@@ -697,7 +706,7 @@
         `&current=wind_speed_10m,wind_direction_10m&hourly=wind_speed_10m&forecast_days=2&wind_speed_unit=ms&timezone=Asia%2FTokyo`;
       const marineUrl =
         `https://marine-api.open-meteo.com/v1/marine?latitude=${area.lat}&longitude=${area.lon}` +
-        `&current=wave_height,swell_wave_height&timezone=Asia%2FTokyo`;
+        `&current=wave_height,swell_wave_height,sea_surface_temperature,ocean_current_velocity,ocean_current_direction&timezone=Asia%2FTokyo`;
 
       try {
         const [wRes, mRes] = await Promise.all([fetch(weatherUrl), fetch(marineUrl)]);
@@ -711,6 +720,13 @@
             ? mJson.current.wave_height
             : mJson?.current?.swell_wave_height;
 
+        const tempC = typeof mJson?.current?.sea_surface_temperature === "number"
+          ? mJson.current.sea_surface_temperature : null;
+        const curVel = typeof mJson?.current?.ocean_current_velocity === "number"
+          ? mJson.current.ocean_current_velocity : null;
+        const currentKt = curVel !== null ? curVel * 0.539957 : null;
+        const currentDir = degToDir(mJson?.current?.ocean_current_direction);
+
         const hourlyWindRaw = wJson?.hourly?.wind_speed_10m;
         const hourlyWind = Array.isArray(hourlyWindRaw) && hourlyWindRaw.length >= 24
           ? hourlyWindRaw.slice(0, 25).map((v) => (typeof v === "number" ? v : (windSpeed ?? area.baseWind)))
@@ -721,15 +737,21 @@
         }
 
         const text = formatSeaText(windSpeed, windDir, waveHeight, fallbackWave);
+        const payload = { ts: Date.now(), text, hourlyWind, tempC, currentKt, currentDir };
         if (!text.includes("波 --m")) {
-          try {
-            localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), text, hourlyWind }));
-          } catch (_) {}
+          try { localStorage.setItem(cacheKey, JSON.stringify(payload)); } catch (_) {}
         }
-        return { text, hourlyWind, source: "api" };
+        return { ...payload, source: "api" };
       } catch (_) {
-        const usableStale = staleText && !staleText.includes("波 --m") ? staleText : null;
-        return { text: usableStale || area.wind, hourlyWind: staleHourlyWind, source: "fallback" };
+        const usableStale = stale && typeof stale.text === "string" && !stale.text.includes("波 --m") ? stale : null;
+        return {
+          text: usableStale?.text || area.wind,
+          hourlyWind: usableStale?.hourlyWind || null,
+          tempC: usableStale?.tempC ?? null,
+          currentKt: usableStale?.currentKt ?? null,
+          currentDir: usableStale?.currentDir || "",
+          source: "fallback"
+        };
       }
     }
 
@@ -754,6 +776,48 @@
       if (age < 6 || (age > 17 && age < 21)) return "中潮";
       if (age < 10 || age > 24) return "小潮";
       return "若潮・長潮";
+    }
+
+    function estimatedTempForDate(area, dateStr) {
+      if (typeof currentSeaMeta.tempC === "number" && dateStr === state.dateStr && area.id === state.areaId) {
+        return currentSeaMeta.tempC;
+      }
+      const month = new Date(dateStr + "T00:00:00").getMonth() + 1;
+      const seasonalOffset = -6.5 * Math.cos(((month - 8.5) / 12) * 2 * Math.PI);
+      const regionBias = AREA_REGION[area.id] === "japan_sea" ? -1.0 : 0.4;
+      return area.baseTemp + seasonalOffset + regionBias;
+    }
+
+    function computeFishingScore(area, dateStr) {
+      const moon = getMoonInfo(dateStr);
+      const tide = fallbackTideLabel(dateStr);
+      const tidePts = fallbackTideSeries(dateStr);
+      const tideRange = Math.max(...tidePts.map((p) => p.cm)) - Math.min(...tidePts.map((p) => p.cm));
+
+      // 1. 潮回り・潮位差スコア (0〜20)
+      const tideBonus = tide === "大潮" ? 16 : tide === "中潮" ? 12 : tide === "若潮・長潮" ? 8 : 5;
+      const rangeBonus = Math.min(4, Math.round(tideRange / 45));
+
+      // 2. 月相スコア（イカ・ナイトゲームも考慮し新月〜半月・満月前後を評価）(0〜10)
+      const moonDistNew = Math.min(moon.age, SYNODIC_MONTH - moon.age);
+      const moonDistFull = Math.abs(moon.age - SYNODIC_MONTH / 2);
+      const moonBonus = (moonDistNew < 3 || moonDistFull < 3) ? 10 : (moonDistNew < 7 || moonDistFull < 7) ? 7 : 4;
+
+      // 3. 水温適性スコア（季節の旬レンジとの近さ）(0〜12)
+      const month = new Date(dateStr + "T00:00:00").getMonth() + 1;
+      const targetTemp = month <= 3 ? 13.5 : month <= 6 ? 19.5 : month <= 9 ? 25.5 : month <= 11 ? 21.0 : 15.5;
+      const tempDiff = Math.abs(estimatedTempForDate(area, dateStr) - targetTemp);
+      const tempBonus = Math.max(0, Math.round(12 - tempDiff * 1.4));
+
+      // 4. 海流スコア（流速が緩すぎず速すぎない帯を評価）(0〜10)
+      const curKt = (typeof currentSeaMeta.currentKt === "number" && dateStr === state.dateStr && area.id === state.areaId)
+        ? currentSeaMeta.currentKt : area.baseCurrentKt;
+      const currentBonus = (curKt >= 0.6 && curKt <= 2.2) ? 10 : (curKt < 0.6 ? 6 : 5);
+
+      // 5. 日別微変動（-5〜+5）
+      const jitter = ((daySeed(dateStr) * 17) % 11) - 5;
+
+      return Math.max(50, Math.min(98, 44 + tideBonus + rangeBonus + moonBonus + tempBonus + currentBonus + jitter));
     }
 
     function fmtHm(hourFloat) {
@@ -803,7 +867,6 @@
           bestWindow = c.label;
         }
       }
-
       return { tideName, extremes: `${highTxt} / ${lowTxt}`, bestWindow, extremesList: ex };
     }
 
@@ -864,6 +927,7 @@
 
     function updateScrubOverlay(hourFloat) {
       state.scrubHour = Math.max(0, Math.min(24, hourFloat));
+      const area = AREAS.find((a) => a.id === state.areaId) || AREAS[0];
       const svg = document.getElementById("tideSvg");
       const padL = 42, padR = 16, padT = 26, padB = 34;
       const w = 500, h = 220;
@@ -889,6 +953,9 @@
 
       const windIdx = Math.min(currentHourlyWind.length - 1, Math.round(state.scrubHour));
       const windVal = currentHourlyWind[windIdx];
+      const tempVal = typeof currentSeaMeta.tempC === "number" ? currentSeaMeta.tempC : estimatedTempForDate(area, state.dateStr);
+      const curVal = typeof currentSeaMeta.currentKt === "number" ? currentSeaMeta.currentKt : area.baseCurrentKt;
+      const curDir = currentSeaMeta.currentDir ? `${currentSeaMeta.currentDir} ` : "";
 
       document.getElementById("ttTime").textContent = fmtHm(state.scrubHour);
       const dirEl = document.getElementById("ttDir");
@@ -896,19 +963,17 @@
       dirEl.className = `tt-dir ${sampled.dirClass}`;
       document.getElementById("ttCm").textContent = `${sampled.cm} cm`;
       document.getElementById("ttWind").textContent = typeof windVal === "number" ? `${windVal.toFixed(1)} m/s` : "-- m/s";
+      document.getElementById("ttTemp").textContent = `${tempVal.toFixed(1)} ℃`;
+      document.getElementById("ttCurrent").textContent = `${curDir}${curVal.toFixed(1)} kt`;
 
-      // 右端被り防止（カーソルが右半分にあるときはツールチップを左側に寄せる）
-      const box = document.getElementById("tideBox");
       const tt = document.getElementById("tideTooltip");
-      const ratio = state.scrubHour / 24;
-      if (ratio > 0.56) {
+      if (state.scrubHour / 24 > 0.56) {
         tt.style.left = "54px";
         tt.style.right = "auto";
       } else {
         tt.style.left = "auto";
         tt.style.right = "16px";
       }
-      box.dataset.hour = String(state.scrubHour);
     }
 
     function renderTideSvg(pts) {
@@ -969,10 +1034,7 @@
 
     function renderExtremesStrip(list) {
       const strip = document.getElementById("extremesStrip");
-      if (!list.length) {
-        strip.innerHTML = "";
-        return;
-      }
+      if (!list.length) { strip.innerHTML = ""; return; }
       strip.innerHTML = list.map((e) => `
         <button class="ext-pill ${e.type}" data-hour="${e.h}" type="button">
           <strong>${e.label}</strong>
@@ -988,25 +1050,15 @@
     function setupTideScrub() {
       const svg = document.getElementById("tideSvg");
       let dragging = false;
-
       const hourFromEvent = (e) => {
         const rect = svg.getBoundingClientRect();
         const padL = (42 / 500) * rect.width;
         const padR = (16 / 500) * rect.width;
         const usable = Math.max(1, rect.width - padL - padR);
-        const ratio = (e.clientX - rect.left - padL) / usable;
-        return Math.max(0, Math.min(24, ratio * 24));
+        return Math.max(0, Math.min(24, ((e.clientX - rect.left - padL) / usable) * 24));
       };
-
-      svg.addEventListener("pointerdown", (e) => {
-        dragging = true;
-        svg.setPointerCapture(e.pointerId);
-        updateScrubOverlay(hourFromEvent(e));
-      });
-      svg.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        updateScrubOverlay(hourFromEvent(e));
-      });
+      svg.addEventListener("pointerdown", (e) => { dragging = true; svg.setPointerCapture(e.pointerId); updateScrubOverlay(hourFromEvent(e)); });
+      svg.addEventListener("pointermove", (e) => { if (dragging) updateScrubOverlay(hourFromEvent(e)); });
       svg.addEventListener("pointerup", () => { dragging = false; });
       svg.addEventListener("pointercancel", () => { dragging = false; });
     }
@@ -1038,12 +1090,14 @@
       const currentDateStr = state.dateStr;
 
       currentHourlyWind = new Array(25).fill(area.baseWind);
+      currentSeaMeta = { tempC: null, currentKt: null, currentDir: "" };
 
       document.getElementById("dateInput").value = state.dateStr;
       document.getElementById("monthInput").value = state.dateStr.slice(0, 7);
       document.getElementById("seasonLabel").textContent = pack.label;
       document.getElementById("moonText").textContent = `${moon.name} · 月齢${moon.age.toFixed(1)} (${moon.illumination}%)`;
       document.getElementById("moonSquidNote").textContent = moon.note;
+      document.getElementById("tempCurrentState").textContent = formatTempCurrent(area, currentSeaMeta);
       renderMoonSvg(moon);
 
       const initialPts = fallbackTideSeries(state.dateStr);
@@ -1069,14 +1123,15 @@
 
       const seaEl = document.getElementById("seaState");
       seaEl.textContent = area.wind;
-      fetchSeaCondition(area).then(({ text, hourlyWind, source }) => {
+      fetchSeaCondition(area).then(({ text, hourlyWind, tempC, currentKt, currentDir, source }) => {
         if (state.areaId !== currentAreaId) return;
         seaEl.textContent = text;
-        if (Array.isArray(hourlyWind) && hourlyWind.length) {
-          currentHourlyWind = hourlyWind;
-          updateScrubOverlay(state.scrubHour);
-        }
-        if (source === "api") document.getElementById("cacheStatus").textContent = "海況・潮汐API更新済";
+        currentSeaMeta = { tempC, currentKt, currentDir };
+        document.getElementById("tempCurrentState").textContent = formatTempCurrent(area, currentSeaMeta);
+        if (Array.isArray(hourlyWind) && hourlyWind.length) currentHourlyWind = hourlyWind;
+        updateScrubOverlay(state.scrubHour);
+        if (state.view === "monthly") renderMonthly();
+        if (source === "api") document.getElementById("cacheStatus").textContent = "海況・水温・海流API更新済";
       });
 
       document.getElementById("modeShore").classList.toggle("active", state.mode === "shore");
@@ -1127,6 +1182,7 @@
     }
 
     function renderMonthly() {
+      const area = AREAS.find((a) => a.id === state.areaId) || AREAS[0];
       const ym = document.getElementById("monthInput").value || state.dateStr.slice(0, 7);
       const [y, m] = ym.split("-").map(Number);
       const daysInMonth = new Date(y, m, 0).getDate();
@@ -1134,7 +1190,7 @@
 
       for (let day = 1; day <= daysInMonth; day++) {
         const ds = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-        const score = 60 + (daySeed(ds) % 38);
+        const score = computeFishingScore(area, ds);
         rows.push({ day, ds, score });
       }
 
@@ -1158,12 +1214,13 @@
       const top5 = rows.slice().sort((a, b) => b.score - a.score).slice(0, 5);
       document.getElementById("topDaysList").innerHTML = top5.map((r, i) => {
         const moon = getMoonInfo(r.ds);
+        const temp = estimatedTempForDate(area, r.ds).toFixed(1);
         return `
           <div class="charter">
             <div class="charter-rank">${i + 1}位</div>
             <div style="flex:1;">
               <div class="charter-name">${r.ds}（期待度 ${r.score}pt）</div>
-              <div class="charter-note">${fallbackTideLabel(r.ds)}・${moon.name} (月齢${moon.age.toFixed(1)})</div>
+              <div class="charter-note">${fallbackTideLabel(r.ds)}・${moon.name}・水温${temp}℃目安</div>
             </div>
             <button class="chip" data-jump="${r.ds}" type="button">開く</button>
           </div>
