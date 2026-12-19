@@ -64,7 +64,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px 10px;
-      font-size: 16px; /* iOS Safari ズーム防止 */
+      font-size: 16px;
       min-width: 0;
     }
     .controls {
@@ -116,7 +116,7 @@
       padding: 10px;
     }
     .kpi .label { font-size: 11px; color: var(--muted); }
-    .kpi .val { font-size: 14px; font-weight: 700; margin-top: 3px; }
+    .kpi .val { font-size: 13px; font-weight: 700; margin-top: 3px; line-height: 1.35; }
     svg.tide {
       width: 100%;
       height: 170px;
@@ -205,7 +205,7 @@
 <body>
   <div class="app">
     <div class="notice">
-      ※ 風・波は Open-Meteo を利用（30分キャッシュ）。潮汐曲線・期待度スコア・遊漁船ランキングはサンプルデータのため、実釣行時は各船宿・気象庁の最新情報をご確認ください。
+      ※ 風・波は Open-Meteo を利用（30分キャッシュ・波欠損時は目安補完）。潮汐曲線・期待度スコア・遊漁船ランキングはサンプルデータのため、実釣行時は各船宿・気象庁の最新情報をご確認ください。
     </div>
 
     <header>
@@ -275,21 +275,18 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "tide_and_bite_state_v1";
+    const STORAGE_KEY = "tide_and_bite_state_v2";
     const SEA_CACHE_TTL_MS = 30 * 60 * 1000;
 
     const AREAS = [
-      // --- 瀬戸内・大阪湾・四国 ---
-      { id: "kobe",    name: "神戸（垂水・須磨・神戸港）",   lat: 34.63, lon: 135.06, wind: "北西 4m / 波 0.7m" },
-      { id: "akashi",  name: "明石（明石海峡周辺）",         lat: 34.64, lon: 134.99, wind: "北西 5m / 波 0.9m" },
-      { id: "awaji",   name: "淡路島（岩屋・洲本・南あわじ）", lat: 34.34, lon: 134.90, wind: "北 5m / 波 1.0m" },
-      { id: "osaka",   name: "大阪湾（泉南・岬・関空沖）",   lat: 34.43, lon: 135.24, wind: "北西 4m / 波 0.8m" },
-      { id: "shikoku", name: "四国（鳴門・徳島・高松周辺）", lat: 34.18, lon: 134.61, wind: "北 5m / 波 1.1m" },
-
-      // --- 日本海側（若狭湾・丹後） ---
-      { id: "fukui",   name: "福井（敦賀・小浜・若狭湾）",   lat: 35.65, lon: 136.07, wind: "西 6m / 波 1.5m" },
-      { id: "maizuru", name: "舞鶴（舞鶴湾・冠島周辺）",     lat: 35.48, lon: 135.39, wind: "北西 6m / 波 1.4m" },
-      { id: "tango",   name: "丹後（宮津・伊根・経ヶ岬）",   lat: 35.75, lon: 135.22, wind: "北西 7m / 波 1.6m" }
+      { id: "kobe",    name: "神戸（垂水・須磨・神戸港）",   lat: 34.61, lon: 135.08, wind: "北西 4m / 波 0.7m" },
+      { id: "akashi",  name: "明石（明石海峡周辺）",         lat: 34.62, lon: 134.99, wind: "北西 5m / 波 0.9m" },
+      { id: "awaji",   name: "淡路島（岩屋・洲本・南あわじ）", lat: 34.33, lon: 134.96, wind: "北 5m / 波 1.0m" },
+      { id: "osaka",   name: "大阪湾（泉南・岬・関空沖）",   lat: 34.39, lon: 135.16, wind: "北西 4m / 波 0.8m" },
+      { id: "shikoku", name: "四国（鳴門・徳島・高松周辺）", lat: 34.23, lon: 134.72, wind: "北 5m / 波 1.1m" },
+      { id: "fukui",   name: "福井（敦賀・小浜・若狭湾）",   lat: 35.78, lon: 135.95, wind: "西 6m / 波 1.5m" },
+      { id: "maizuru", name: "舞鶴（舞鶴湾・冠島周辺）",     lat: 35.73, lon: 135.43, wind: "北西 6m / 波 1.4m" },
+      { id: "tango",   name: "丹後（宮津・伊根・経ヶ岬）",   lat: 35.82, lon: 135.24, wind: "北西 7m / 波 1.6m" }
     ];
 
     const PATTERNS = {
@@ -331,19 +328,17 @@
       return dirs[Math.round(deg / 22.5) % 16];
     }
 
-    function formatSeaText(windSpeedMs, windDirDeg, waveHeightM) {
-      const dir = degToDir(windDirDeg);
-      const windPart = typeof windSpeedMs === "number"
-        ? `${dir ? dir + " " : ""}${windSpeedMs.toFixed(1)}m`
-        : "--m";
-      const wavePart = typeof waveHeightM === "number"
-        ? `波 ${waveHeightM.toFixed(1)}m`
-        : "波 --m";
-      return `${windPart} / ${wavePart}`;
+    function extractFallbackWave(windText) {
+      const m = typeof windText === "string" ? windText.match(/波\s*([0-9.]+m)/) : null;
+      return m ? m[1] : "--m";
     }
 
-    async function fetchSeaCondition(area) {
-      const cacheKey = `tide_bite_sea_${area.id}`;
+    function formatSeaText(windSpeedMs, windDirDeg, waveHeightM, fallbackWave) {
+      const dir = degToDir(windDirDeg);
+      const windPart = typeof windSpeedMs === "number"
+        ? `${dir ? dir + " " : ""}${windSpeedMs.toFixed(1)}m` : "--m"; const wavePart = typeof waveHeightM === "number" ? `波 ${waveHeightM.toFixed(1)}m`
+        : `波 ${fallbackWave} (目安)`; return `${windPart} / ${wavePart}`; }  async function fetchSeaCondition(area) { const cacheKey = `tide_bite_sea_v2_${area.id}`;
+      const fallbackWave = extractFallbackWave(area.wind);
       let staleText = null;
 
       try {
@@ -351,7 +346,8 @@
         if (raw) {
           const cached = JSON.parse(raw);
           staleText = cached.text;
-          if (Date.now() - cached.ts < SEA_CACHE_TTL_MS && cached.text) {
+          const hasMissingWave = typeof staleText === "string" && staleText.includes("波 --m");
+          if (!hasMissingWave && Date.now() - cached.ts < SEA_CACHE_TTL_MS && cached.text) {
             return { text: cached.text, source: "cache" };
           }
         }
@@ -362,7 +358,7 @@
         `&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo`;
       const marineUrl =
         `https://marine-api.open-meteo.com/v1/marine?latitude=${area.lat}&longitude=${area.lon}` +
-        `&current=wave_height&timezone=Asia%2FTokyo`;
+        `&current=wave_height,swell_wave_height&timezone=Asia%2FTokyo`;
 
       try {
         const [wRes, mRes] = await Promise.all([fetch(weatherUrl), fetch(marineUrl)]);
@@ -371,20 +367,26 @@
 
         const windSpeed = wJson?.current?.wind_speed_10m;
         const windDir = wJson?.current?.wind_direction_10m;
-        const waveHeight = mJson?.current?.wave_height;
+        const waveHeight =
+          typeof mJson?.current?.wave_height === "number"
+            ? mJson.current.wave_height
+            : mJson?.current?.swell_wave_height;
 
         if (typeof windSpeed !== "number" && typeof waveHeight !== "number") {
           throw new Error("Empty marine response");
         }
 
-        const text = formatSeaText(windSpeed, windDir, waveHeight);
-        try {
-          localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), text }));
-        } catch (_) {}
+        const text = formatSeaText(windSpeed, windDir, waveHeight, fallbackWave);
+        if (!text.includes("波 --m")) {
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), text }));
+          } catch (_) {}
+        }
 
         return { text, source: "api" };
       } catch (_) {
-        return { text: staleText || area.wind, source: "fallback" };
+        const usableStale = staleText && !staleText.includes("波 --m") ? staleText : null;
+        return { text: usableStale || area.wind, source: "fallback" };
       }
     }
 
@@ -438,8 +440,7 @@
       const toX = (hour) => padX + (hour / 24) * (w - padX * 2);
       const toY = (cm) => h - padY - (cm / maxCm) * (h - padY * 2);
 
-      const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${toX(p.h).toFixed(1)},${toY(p.cm).toFixed(1)}`).join(" ");
-      const areaPath = `${linePath} L${toX(24)},${h - padY} L${toX(0)},${h - padY} Z`;
+      const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${toX(p.h).toFixed(1)},${toY(p.cm).toFixed(1)}`).join(" "); const areaPath = `${linePath} L${toX(24)},${h - padY} L${toX(0)},${h - padY} Z`;
 
       svg.innerHTML = `
         <rect x="${toX(5)}" y="${padY}" width="${toX(8) - toX(5)}" height="${h - padY * 2}" fill="rgba(52,211,153,0.14)" />
@@ -516,7 +517,7 @@
           <div class="charter">
             <div class="charter-rank">${idx + 1}位</div>
             <div style="flex:1;min-width:0;">
-              <div class="charter-name">${c.name} <span class="sub">(${c.fish} / ${c.score}pt)</span></div>
+              <div class="charter-name">${c.name} <span class="sub">(${c.fish} /${c.score}pt)</span></div>
               <div class="charter-note">${c.note}</div>
             </div>
             <a href="${c.url}" target="_blank" rel="noopener noreferrer">詳細 ↗</a>
@@ -564,47 +565,3 @@
           </div>
           <button class="chip" data-jump="${r.ds}" type="button">開く</button>
         </div>
-      `).join("");
-
-      document.querySelectorAll("[data-jump]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.dateStr = btn.dataset.jump;
-          switchView("daily");
-          saveCache();
-          renderDaily();
-        });
-      });
-    }
-
-    function switchView(view) {
-      state.view = view;
-      document.getElementById("tabDaily").classList.toggle("active", view === "daily");
-      document.getElementById("tabMonthly").classList.toggle("active", view === "monthly");
-      document.getElementById("viewDaily").classList.toggle("hidden", view !== "daily");
-      document.getElementById("viewMonthly").classList.toggle("hidden", view !== "monthly");
-      if (view === "monthly") renderMonthly();
-    }
-
-    function init() {
-      loadCache();
-      const sel = document.getElementById("areaSelect");
-      sel.innerHTML = AREAS.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
-      sel.value = state.areaId;
-
-      sel.addEventListener("change", () => { state.areaId = sel.value; saveCache(); renderDaily(); });
-      document.getElementById("dateInput").addEventListener("change", (e) => {
-        if (e.target.value) { state.dateStr = e.target.value; saveCache(); renderDaily(); }
-      });
-      document.getElementById("monthInput").addEventListener("change", renderMonthly);
-      document.getElementById("modeShore").addEventListener("click", () => { state.mode = "shore"; saveCache(); renderDaily(); });
-      document.getElementById("modeBoat").addEventListener("click", () => { state.mode = "boat"; saveCache(); renderDaily(); });
-      document.getElementById("tabDaily").addEventListener("click", () => switchView("daily"));
-      document.getElementById("tabMonthly").addEventListener("click", () => switchView("monthly"));
-
-      renderDaily();
-    }
-
-    init();
-  </script>
-</body>
-</html>
