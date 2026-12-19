@@ -205,7 +205,7 @@
 <body>
   <div class="app">
     <div class="notice">
-      ※ 風・波は Open-Meteo を利用（30分キャッシュ・波欠損時は目安補完）。潮汐曲線・期待度スコア・遊漁船ランキングはサンプルデータのため、実釣行時は各船宿・気象庁の最新情報をご確認ください。
+      ※ 風・波は Open-Meteo を利用（30分キャッシュ・波欠損時は目安補完）。対象魚はエリア×季節で自動切替。潮汐曲線・期待度スコア・遊漁船ランキングはサンプルデータのため、実釣行時は各船宿・気象庁の最新情報をご確認ください。
     </div>
 
     <header>
@@ -275,7 +275,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "tide_and_bite_state_v2";
+    const STORAGE_KEY = "tide_and_bite_state_v3";
     const SEA_CACHE_TTL_MS = 30 * 60 * 1000;
 
     const AREAS = [
@@ -289,17 +289,124 @@
       { id: "tango",   name: "丹後（宮津・伊根・経ヶ岬）",   lat: 35.82, lon: 135.24, wind: "北西 7m / 波 1.6m" }
     ];
 
-    const PATTERNS = {
-      shore: [
-        { fish: "メバル", rig: "ジグ単 1.0〜2.0g / フロート", depth: "表層〜中層・常夜灯際", tip: "上げ三分〜満潮前後のスロー巻き" },
-        { fish: "アジ", rig: "アジング 1.5g / サビキ", depth: "ボトム〜中層", tip: "夕マズメの時合いに手返し重視" },
-        { fish: "ガシラ", rig: "ブラクリ・テキサス", depth: "敷石・テトラの穴", tip: "潮止まり前後でも底ネチで反応" }
-      ],
-      boat: [
-        { fish: "タチウオ", rig: "ジギング 100〜150g / テンヤ", depth: "水深 40〜80m", tip: "タナ指定を刻みつつフォールを意識" },
-        { fish: "青物", rig: "ブレードジギング / 落とし込み", depth: "ボトム〜中層", tip: "潮が効く時間帯にリアクション狙い" },
-        { fish: "マダイ", rig: "タイラバ 60〜120g", depth: "ボトム〜巻き上げ15m", tip: "等速巻き＋潮変わりのHIT率高め" }
-      ]
+    const AREA_REGION = {
+      kobe: "seto",
+      akashi: "seto",
+      awaji: "seto",
+      osaka: "seto",
+      shikoku: "seto",
+      fukui: "japan_sea",
+      maizuru: "japan_sea",
+      tango: "japan_sea"
+    };
+
+    const SEASON_PATTERNS = {
+      seto: {
+        spring: {
+          label: "春（瀬戸内・大阪湾・四国）",
+          shore: [
+            { fish: "メバル", rig: "ジグ単 1.0〜2.0g / フロート", depth: "表層〜中層・常夜灯際", tip: "上げ三分〜満潮前後のスロー巻き" },
+            { fish: "アジ", rig: "アジング 1.5g / サビキ", depth: "ボトム〜中層", tip: "夕マズメの時合いに手返し重視" },
+            { fish: "チヌ", rig: "チニング 5〜10g / 落とし込み", depth: "敷石・壁際", tip: "濁りが入ったタイミングのボトムズル引き" }
+          ],
+          boat: [
+            { fish: "マダイ", rig: "タイラバ 60〜120g", depth: "ボトム〜巻き上げ15m", tip: "乗っ込み期は等速巻き＋潮変わり重視" },
+            { fish: "サワラ", rig: "ブレードジギング 30〜60g", depth: "中層〜表層", tip: "早巻きからのストップ＆ゴー" },
+            { fish: "メバル", rig: "サビキ・胴突き", depth: "ボトム〜中層", tip: "タナ取りをこまめに修正" }
+          ]
+        },
+        summer: {
+          label: "夏（瀬戸内・大阪湾・四国）",
+          shore: [
+            { fish: "タコ", rig: "タコエギ 2〜3個付け", depth: "ボトム中心", tip: "底を切らずに小刻みなシェイク" },
+            { fish: "アジ", rig: "アジング 1.5〜2.0g / サビキ", depth: "中層〜表層", tip: "常夜灯周りの回遊待ち" },
+            { fish: "ガシラ", rig: "ブラクリ・テキサス", depth: "敷石・テトラの穴", tip: "潮止まり前後でも底ネチで反応" }
+          ],
+          boat: [
+            { fish: "タコ", rig: "タコエギ / テンヤ", depth: "ボトム", tip: "明石・播磨の潮筋を丁寧にトレース" },
+            { fish: "タチウオ", rig: "ジギング 80〜120g / テンヤ", depth: "水深 30〜70m", tip: "夏タチは浅めのレンジから探る" },
+            { fish: "イサキ", rig: "吹流し・天秤", depth: "中層", tip: "指示ダナより少し下から誘い上げる" }
+          ]
+        },
+        autumn: {
+          label: "秋（瀬戸内・大阪湾・四国）",
+          shore: [
+            { fish: "タチウオ", rig: "ワインド / テンヤ", depth: "表層〜中層", tip: "夕マズメの回遊に合わせてテンポ良く" },
+            { fish: "アオリイカ", rig: "エギ 2.5〜3.5号", depth: "藻場・敷石際", tip: "フォール中のライン変化に集中" },
+            { fish: "アジ", rig: "アジング 1.5g", depth: "ボトム〜中層", tip: "サイズが上がるのでドラグ調整を甘めに" }
+          ],
+          boat: [
+            { fish: "タチウオ", rig: "ジギング 100〜150g / テンヤ", depth: "水深 40〜80m", tip: "フォールでのバイトを掛けに行く" },
+            { fish: "青物", rig: "ブレードジギング / 落とし込み", depth: "ボトム〜中層", tip: "ベイト反応が出たら即投入" },
+            { fish: "マダイ", rig: "タイラバ 60〜120g", depth: "ボトム〜巻き上げ15m", tip: "秋荒れの潮目でリアクションも混ぜる" }
+          ]
+        },
+        winter: {
+          label: "冬（瀬戸内・大阪湾・四国）",
+          shore: [
+            { fish: "メバル", rig: "ジグ単 1.0〜2.0g / フロート", depth: "表層〜中層・常夜灯際", tip: "風裏のワンドや常夜灯際をスローに" },
+            { fish: "ガシラ", rig: "ブラクリ・テキサス", depth: "敷石・テトラの穴", tip: "低水温期はステイ長め" },
+            { fish: "カサゴ・根魚", rig: "フリーリグ 5〜10g", depth: "ボトム", tip: "底を離さずズル引き" }
+          ],
+          boat: [
+            { fish: "タチウオ", rig: "ジギング 120〜200g / テンヤ", depth: "水深 60〜100m", tip: "深場のドラゴン狙いはスロー誘い" },
+            { fish: "青物", rig: "ジギング / 落とし込み", depth: "ボトム〜中層", tip: "潮が走るタイミングを逃さない" },
+            { fish: "マダイ", rig: "タイラバ 80〜150g", depth: "ボトム", tip: "底取り重視で巻き上げは控えめ" }
+          ]
+        }
+      },
+      japan_sea: {
+        spring: {
+          label: "春（日本海・若狭湾・丹後）",
+          shore: [
+            { fish: "メバル", rig: "ジグ単 1.2〜2.5g", depth: "表層〜中層", tip: "藻場エッジをタイトに通す" },
+            { fish: "ホタルイカパターン", rig: "プラグ・ワーム", depth: "表層", tip: "無風・ベタ凪の夜に表層デッドスロー" },
+            { fish: "ガシラ", rig: "ブラクリ・テキサス", depth: "テトラ・ゴロタ", tip: "春先の居着き狙い" }
+          ],
+          boat: [
+            { fish: "マダイ", rig: "タイラバ 60〜120g", depth: "ボトム〜中層", tip: "ノッコミの反応を見ながらカラーローテ" },
+            { fish: "青物", rig: "ジギング / キャスティング", depth: "中層〜表層", tip: "ナブラ・鳥山があれば優先" },
+            { fish: "根魚", rig: "スローピッチ・インチク", depth: "ボトム", tip: "底付近のネチネチ誘い" }
+          ]
+        },
+        summer: {
+          label: "夏（日本海・若狭湾・丹後）",
+          shore: [
+            { fish: "シロギス", rig: "ジェット天秤・投げ", depth: "砂地ボトム", tip: "朝マズメのかけあがり狙い" },
+            { fish: "アジ", rig: "アジング / サビキ", depth: "中層", tip: "港内の常夜灯まわり" },
+            { fish: "アオリイカ", rig: "エギ 2.5〜3.0号", depth: "浅場", tip: "新子のサイト・シャロー攻略" }
+          ],
+          boat: [
+            { fish: "イカ", rig: "イカメタル 15〜25号 / オモリグ", depth: "中層〜ボトム", tip: "集魚灯が効く時間帯からタナを刻む" },
+            { fish: "青物", rig: "ジギング / 落とし込み", depth: "ボトム〜中層", tip: "朝まずめの時合いに手返し重視" },
+            { fish: "マダイ", rig: "タイラバ 60〜100g", depth: "ボトム", tip: "潮緩みでも巻きのスピードを一定に" }
+          ]
+        },
+        autumn: {
+          label: "秋（日本海・若狭湾・丹後）",
+          shore: [
+            { fish: "アオリイカ", rig: "エギ 3.0〜3.5号", depth: "藻場・堤防際", tip: "潮目と払い出しを狙う" },
+            { fish: "アジ", rig: "アジング 1.5〜2.5g", depth: "中層〜ボトム", tip: "サイズアップした回遊狙い" },
+            { fish: "サゴシ", rig: "メタルジグ 20〜40g", depth: "表層〜中層", tip: "ただ巻き＋トゥイッチ" }
+          ],
+          boat: [
+            { fish: "青物", rig: "ジギング 120〜200g / 落とし込み", depth: "ボトム〜中層", tip: "ブリ・ヒラマサ狙いはフォールとジャーク" },
+            { fish: "イカ", rig: "イカメタル / オモリグ", depth: "ボトム〜中層", tip: "終盤はボトム寄りの反応が濃い" },
+            { fish: "アマダイ", rig: "タイラバ・天秤", depth: "砂泥ボトム", tip: "底を叩いて砂煙を出す" }
+          ]
+        },
+        winter: {
+          label: "冬（日本海・若狭湾・丹後）",
+          shore: [
+            { fish: "メバル", rig: "ジグ単 1.5〜2.5g / フロート", depth: "表層〜中層", tip: "荒天明けの湾奥・港内狙い" },
+            { fish: "ガシラ", rig: "ブラクリ・テキサス", depth: "敷石・穴撃ち", tip: "風を避けられるポイント優先" }
+          ],
+          boat: [
+            { fish: "青物", rig: "ジギング 150〜250g / 泳がせ", depth: "ボトム", tip: "寒ブリ狙いは重めジグで底取り徹底" },
+            { fish: "タラ・深海", rig: "ジギング", depth: "ディープ", tip: "出船可否とウネリを最優先で確認" }
+          ]
+        }
+      }
     };
 
     const BOAT_CHARTERS = [
@@ -321,6 +428,20 @@
       selectedFish: "ALL",
       view: "daily"
     };
+
+    function getSeasonKey(month) {
+      if (month >= 3 && month <= 5) return "spring";
+      if (month >= 6 && month <= 8) return "summer";
+      if (month >= 9 && month <= 11) return "autumn";
+      return "winter";
+    }
+
+    function getPatternsFor(areaId, dateStr) {
+      const region = AREA_REGION[areaId] || "seto";
+      const month = new Date(dateStr + "T00:00:00").getMonth() + 1;
+      const season = getSeasonKey(month);
+      return SEASON_PATTERNS[region]?.[season] || SEASON_PATTERNS.seto.winter;
+    }
 
     function degToDir(deg) {
       if (typeof deg !== "number" || Number.isNaN(deg)) return "";
@@ -345,7 +466,7 @@
     }
 
     async function fetchSeaCondition(area) {
-      const cacheKey = `tide_bite_sea_v2_${area.id}`;
+      const cacheKey = `tide_bite_sea_v3_${area.id}`;
       const fallbackWave = extractFallbackWave(area.wind);
       let staleText = null;
 
@@ -465,15 +586,14 @@
       const area = AREAS.find((a) => a.id === state.areaId) || AREAS[0];
       const pts = tideSeries(state.dateStr);
       const tides = tideLabel(state.dateStr);
-      const d = new Date(state.dateStr + "T00:00:00");
-      const month = d.getMonth() + 1;
+      const pack = getPatternsFor(state.areaId, state.dateStr);
 
       document.getElementById("dateInput").value = state.dateStr;
       document.getElementById("monthInput").value = state.dateStr.slice(0, 7);
       document.getElementById("tideName").textContent = tides;
       document.getElementById("bestWindow").textContent = "05:30–08:00";
       document.getElementById("extremes").textContent = "満06:40 / 干13:10";
-      document.getElementById("seasonLabel").textContent = `${month}月パターン`;
+      document.getElementById("seasonLabel").textContent = pack.label;
 
       const seaEl = document.getElementById("seaState");
       seaEl.textContent = area.wind;
@@ -492,7 +612,7 @@
 
       renderTideSvg(pts);
 
-      const items = PATTERNS[state.mode];
+      const items = pack[state.mode] || [];
       const chipsEl = document.getElementById("fishChips");
       const fishNames = ["ALL", ...items.map((x) => x.fish)];
       if (!fishNames.includes(state.selectedFish)) state.selectedFish = "ALL";
