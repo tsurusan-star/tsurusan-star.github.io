@@ -336,8 +336,16 @@
     function formatSeaText(windSpeedMs, windDirDeg, waveHeightM, fallbackWave) {
       const dir = degToDir(windDirDeg);
       const windPart = typeof windSpeedMs === "number"
-        ? `${dir ? dir + " " : ""}${windSpeedMs.toFixed(1)}m` : "--m"; const wavePart = typeof waveHeightM === "number" ? `波 ${waveHeightM.toFixed(1)}m`
-        : `波 ${fallbackWave} (目安)`; return `${windPart} / ${wavePart}`; }  async function fetchSeaCondition(area) { const cacheKey = `tide_bite_sea_v2_${area.id}`;
+        ? `${dir ? dir + " " : ""}${windSpeedMs.toFixed(1)}m`
+        : "--m";
+      const wavePart = typeof waveHeightM === "number"
+        ? `波 ${waveHeightM.toFixed(1)}m`
+        : `波 ${fallbackWave} (目安)`;
+      return `${windPart} / ${wavePart}`;
+    }
+
+    async function fetchSeaCondition(area) {
+      const cacheKey = `tide_bite_sea_v2_${area.id}`;
       const fallbackWave = extractFallbackWave(area.wind);
       let staleText = null;
 
@@ -440,7 +448,8 @@
       const toX = (hour) => padX + (hour / 24) * (w - padX * 2);
       const toY = (cm) => h - padY - (cm / maxCm) * (h - padY * 2);
 
-      const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${toX(p.h).toFixed(1)},${toY(p.cm).toFixed(1)}`).join(" "); const areaPath = `${linePath} L${toX(24)},${h - padY} L${toX(0)},${h - padY} Z`;
+      const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${toX(p.h).toFixed(1)},${toY(p.cm).toFixed(1)}`).join(" ");
+      const areaPath = `${linePath} L${toX(24)},${h - padY} L${toX(0)},${h - padY} Z`;
 
       svg.innerHTML = `
         <rect x="${toX(5)}" y="${padY}" width="${toX(8) - toX(5)}" height="${h - padY * 2}" fill="rgba(52,211,153,0.14)" />
@@ -517,7 +526,7 @@
           <div class="charter">
             <div class="charter-rank">${idx + 1}位</div>
             <div style="flex:1;min-width:0;">
-              <div class="charter-name">${c.name} <span class="sub">(${c.fish} /${c.score}pt)</span></div>
+              <div class="charter-name">${c.name} <span class="sub">(${c.fish} / ${c.score}pt)</span></div>
               <div class="charter-note">${c.note}</div>
             </div>
             <a href="${c.url}" target="_blank" rel="noopener noreferrer">詳細 ↗</a>
@@ -565,3 +574,47 @@
           </div>
           <button class="chip" data-jump="${r.ds}" type="button">開く</button>
         </div>
+      `).join("");
+
+      document.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.dateStr = btn.dataset.jump;
+          switchView("daily");
+          saveCache();
+          renderDaily();
+        });
+      });
+    }
+
+    function switchView(view) {
+      state.view = view;
+      document.getElementById("tabDaily").classList.toggle("active", view === "daily");
+      document.getElementById("tabMonthly").classList.toggle("active", view === "monthly");
+      document.getElementById("viewDaily").classList.toggle("hidden", view !== "daily");
+      document.getElementById("viewMonthly").classList.toggle("hidden", view !== "monthly");
+      if (view === "monthly") renderMonthly();
+    }
+
+    function init() {
+      loadCache();
+      const sel = document.getElementById("areaSelect");
+      sel.innerHTML = AREAS.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
+      sel.value = state.areaId;
+
+      sel.addEventListener("change", () => { state.areaId = sel.value; saveCache(); renderDaily(); });
+      document.getElementById("dateInput").addEventListener("change", (e) => {
+        if (e.target.value) { state.dateStr = e.target.value; saveCache(); renderDaily(); }
+      });
+      document.getElementById("monthInput").addEventListener("change", renderMonthly);
+      document.getElementById("modeShore").addEventListener("click", () => { state.mode = "shore"; saveCache(); renderDaily(); });
+      document.getElementById("modeBoat").addEventListener("click", () => { state.mode = "boat"; saveCache(); renderDaily(); });
+      document.getElementById("tabDaily").addEventListener("click", () => switchView("daily"));
+      document.getElementById("tabMonthly").addEventListener("click", () => switchView("monthly"));
+
+      renderDaily();
+    }
+
+    init();
+  </script>
+</body>
+</html>
