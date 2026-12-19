@@ -104,6 +104,34 @@
       padding: 14px;
       margin-bottom: 12px;
     }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .moon-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px 4px 6px;
+      font-size: 12px;
+      color: #fde68a;
+      white-space: nowrap;
+    }
+    .moon-note {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.65);
+      border-left: 3px solid var(--accent-2);
+      border-radius: 8px;
+      padding: 7px 10px;
+      line-height: 1.45;
+    }
     .kpi-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -205,7 +233,7 @@
 <body>
   <div class="app">
     <div class="notice">
-      ※ 風・波・潮位は Open-Meteo を利用（30分キャッシュ・欠損時は目安/推算補完）。対象魚はエリア×季節で自動切替。期待度スコア・遊漁船ランキングはサンプルデータのため、実釣行時は各船宿・気象庁の最新情報をご確認ください。
+      ※ 風・波・潮位は Open-Meteo を利用（30分キャッシュ・欠損時は目安/推算補完）。月齢・月相は天文周期から演算。対象魚はエリア×季節で自動切替。期待度スコア・遊漁船ランキングはサンプルデータです。
     </div>
 
     <header>
@@ -231,9 +259,15 @@
       </div>
 
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;">
-          <strong id="summaryTitle">本日の本命タイム</strong>
-          <span class="sub" id="tideName">演算中...</span>
+        <div class="card-head">
+          <div>
+            <strong id="summaryTitle">本日の本命タイム</strong>
+            <span class="sub" id="tideName" style="margin-left:6px;">演算中...</span>
+          </div>
+          <div class="moon-badge" id="moonBadge">
+            <svg id="moonSvg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"></svg>
+            <span id="moonText">月齢 --</span>
+          </div>
         </div>
         <div class="kpi-row">
           <div class="kpi"><div class="label">狙い目時間帯</div><div class="val" id="bestWindow">--:--</div></div>
@@ -241,6 +275,7 @@
           <div class="kpi"><div class="label">風・波目安</div><div class="val" id="seaState">--</div></div>
         </div>
         <svg class="tide" id="tideSvg" viewBox="0 0 480 170" aria-label="タイドグラフ"></svg>
+        <div class="moon-note" id="moonSquidNote">イカ釣り目安: 演算中...</div>
       </div>
 
       <div class="card">
@@ -275,9 +310,10 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "tide_and_bite_state_v4";
+    const STORAGE_KEY = "tide_and_bite_state_v5";
     const SEA_CACHE_TTL_MS = 30 * 60 * 1000;
     const TIDE_CACHE_TTL_MS = 60 * 60 * 1000;
+    const SYNODIC_MONTH = 29.53058867;
 
     const AREAS = [
       { id: "kobe",    name: "神戸（垂水・須磨・神戸港）",   lat: 34.61, lon: 135.08, wind: "北西 4m / 波 0.7m" },
@@ -413,7 +449,7 @@
       { area: "shikoku", fish: "青物",     name: "鳴門ゲート船団（サンプル）", note: "潮目直撃のキャスティング便", score: 90, url: "https://example.com/charter/6" },
       { area: "fukui",   fish: "青物",     name: "若狭ディープ丸（サンプル）", note: "ジギング・泳がせ対応", score: 90, url: "https://example.com/charter/7" },
       { area: "maizuru", fish: "青物",     name: "舞鶴オーシャン（サンプル）", note: "冠島周辺・落とし込み便", score: 87, url: "https://example.com/charter/8" },
-      { area: "tango",   fish: "青物",     name: "丹後シーガイド（サンプル）", note: "経ヶ岬沖・ジギング実績", score: 93, url: "https://example.com/charter/9" }
+      { area: "tango",   fish: "イカ",     name: "丹後ナイトイカ丸（サンプル）", note: "深夜便イカメタル・オモリグ対応", score: 93, url: "https://example.com/charter/9" }
     ];
 
     const state = {
@@ -423,6 +459,72 @@
       selectedFish: "ALL",
       view: "daily"
     };
+
+    function getMoonInfo(dateStr) {
+      const targetMs = Date.parse(`${dateStr}T12:00:00Z`);
+      const refNewMoonMs = Date.UTC(2000, 0, 6, 18, 14, 0);
+      const daysSince = (targetMs - refNewMoonMs) / 86400000;
+      const age = ((daysSince % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH;
+      const phase = age / SYNODIC_MONTH; // 0=新月, 0.5=満月
+      const illumination = Math.round(((1 - Math.cos(2 * Math.PI * phase)) / 2) * 100);
+
+      let name = "中潮月";
+      let note = "イカ釣り目安: 適度な月明かりでレンジを刻みやすいタイミング。";
+      if (age < 1.5 || age >= SYNODIC_MONTH - 1.5) {
+        name = "新月";
+        note = "イカ釣り目安: 暗闇優位。イカメタルは集魚灯＆シルエット強調、エギングは夜光/ケイムラ◎";
+      } else if (age < 6.5) {
+        name = "三日月・若月";
+        note = "イカ釣り目安: 宵の口が短め。潮変わり＋常夜灯や集魚灯の明暗境を狙う。";
+      } else if (age < 8.8) {
+        name = "上弦";
+        note = "イカ釣り目安: 夕〜深夜にかけて月明かりが効く。フォール速度の調整が鍵。";
+      } else if (age < 13.8) {
+        name = "十三夜・満月前";
+        note = "イカ釣り目安: 光量が増えるため、スッテ/エギはナチュラル系やシルエット細めも有効。";
+      } else if (age < 16.5) {
+        name = "満月";
+        note = "イカ釣り目安: 明るい夜。イカメタルは底〜深ダナ寄り、エギングは潮目とボトムステイ重視。";
+      } else if (age < 21.5) {
+        name = "居待・下弦前";
+        note = "イカ釣り目安: 後半から暗くなる展開。地合いがズレたらタナを広く探る。";
+      } else if (age < 23.8) {
+        name = "下弦";
+        note = "イカ釣り目安: 深夜〜朝マズメにかけて暗転。集魚灯の効きと潮の走りを重視。";
+      } else {
+        name = "晦・新月前";
+        note = "イカ釣り目安: ローライト優勢。活性が上がれば手返し良くテンポを合わせる。";
+      }
+
+      return { age, phase, illumination, name, note };
+    }
+
+    function renderMoonSvg(moon) {
+      const svg = document.getElementById("moonSvg");
+      const r = 9;
+      const cx = 12, cy = 12;
+      const k = Math.cos(2 * Math.PI * moon.phase); // +1=新月, -1=満月
+      const rx = Math.abs(k) * r;
+      const waxing = moon.phase < 0.5;
+
+      let litPath = "";
+      if (moon.illumination <= 2) {
+        litPath = "";
+      } else if (moon.illumination >= 98) {
+        litPath = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fde68a" />`;
+      } else if (waxing) {
+        const sweepTerm = k >= 0 ? 0 : 1;
+        litPath = `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepTerm} ${cx} ${cy - r} Z" fill="#fde68a" />`;
+      } else {
+        const sweepTerm = k >= 0 ? 1 : 0;
+        litPath = `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 0 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepTerm} ${cx} ${cy - r} Z" fill="#fde68a" />`;
+      }
+
+      svg.innerHTML = `
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2" />
+        ${litPath}
+      `;
+    }
 
     function getSeasonKey(month) {
       if (month >= 3 && month <= 5) return "spring";
@@ -461,7 +563,7 @@
     }
 
     async function fetchSeaCondition(area) {
-      const cacheKey = `tide_bite_sea_v4_${area.id}`;
+      const cacheKey = `tide_bite_sea_v5_${area.id}`;
       const fallbackWave = extractFallbackWave(area.wind);
       let staleText = null;
 
@@ -529,11 +631,11 @@
     }
 
     function fallbackTideLabel(dateStr) {
-      const d = new Date(dateStr + "T00:00:00");
-      const phase = ((d.getTime() / 86400000) % 29.5 + 29.5) % 29.5;
-      if (phase < 2 || (phase > 13.5 && phase < 16.5)) return "大潮";
-      if (phase < 6 || (phase > 17 && phase < 21)) return "中潮";
-      if (phase < 10 || phase > 24) return "小潮";
+      const moon = getMoonInfo(dateStr);
+      const age = moon.age;
+      if (age < 2 || (age > 13.5 && age < 16.5)) return "大潮";
+      if (age < 6 || (age > 17 && age < 21)) return "中潮";
+      if (age < 10 || age > 24) return "小潮";
       return "若潮・長潮";
     }
 
@@ -557,7 +659,6 @@
         else tideName = "小潮系 (API)";
       }
 
-      // 朝マズメ(5-8)と夕マズメ(16-19)で潮位変化量(Δcm)が大きい方を狙い目に演算
       let bestScore = -1;
       let bestWindow = "05:30–08:00";
       const candidates = [
@@ -574,11 +675,7 @@
         }
       }
 
-      return {
-        tideName,
-        extremes: `${highTxt} / ${lowTxt}`,
-        bestWindow
-      };
+      return { tideName, extremes: `${highTxt} / ${lowTxt}`, bestWindow };
     }
 
     async function fetchTideData(area, dateStr) {
@@ -610,12 +707,10 @@
         const pts = times.map((t, i) => {
           const h = Number(t.slice(11, 13)) || i;
           const v = typeof vals[i] === "number" ? vals[i] : minM;
-          // 表示用に 0m 基準へオフセットして cm 換算（負値も安全に描画）
           const cm = Math.round((v - minM) * 100 + 40);
           return { h, cm, rawM: v };
         });
 
-        // 24h 終端を補完
         if (pts.length === 24) {
           pts.push({ h: 24, cm: pts[pts.length - 1].cm, rawM: pts[pts.length - 1].rawM });
         }
@@ -675,14 +770,17 @@
     function renderDaily() {
       const area = AREAS.find((a) => a.id === state.areaId) || AREAS[0];
       const pack = getPatternsFor(state.areaId, state.dateStr);
+      const moon = getMoonInfo(state.dateStr);
       const currentAreaId = area.id;
       const currentDateStr = state.dateStr;
 
       document.getElementById("dateInput").value = state.dateStr;
       document.getElementById("monthInput").value = state.dateStr.slice(0, 7);
       document.getElementById("seasonLabel").textContent = pack.label;
+      document.getElementById("moonText").textContent = `${moon.name} · 月齢${moon.age.toFixed(1)} (${moon.illumination}%)`;
+      document.getElementById("moonSquidNote").textContent = moon.note;
+      renderMoonSvg(moon);
 
-      // 初期表示はフォールバック演算で即描画
       const initialPts = fallbackTideSeries(state.dateStr);
       const initialMetrics = computeTideMetrics(initialPts, state.dateStr, false);
       document.getElementById("tideName").textContent = initialMetrics.tideName;
@@ -690,7 +788,6 @@
       document.getElementById("extremes").textContent = initialMetrics.extremes;
       renderTideSvg(initialPts);
 
-      // Open-Meteo 潮汐APIから取得して再演算
       fetchTideData(area, state.dateStr).then(({ pts, isApi, source }) => {
         if (state.areaId !== currentAreaId || state.dateStr !== currentDateStr) return;
         const m = computeTideMetrics(pts, currentDateStr, isApi);
@@ -790,16 +887,19 @@
       });
 
       const top5 = rows.slice().sort((a, b) => b.score - a.score).slice(0, 5);
-      document.getElementById("topDaysList").innerHTML = top5.map((r, i) => `
-        <div class="charter">
-          <div class="charter-rank">${i + 1}位</div>
-          <div style="flex:1;">
-            <div class="charter-name">${r.ds}（期待度 ${r.score}pt）</div>
-            <div class="charter-note">${fallbackTideLabel(r.ds)}・朝夕マズメ狙い</div>
+      document.getElementById("topDaysList").innerHTML = top5.map((r, i) => {
+        const moon = getMoonInfo(r.ds);
+        return `
+          <div class="charter">
+            <div class="charter-rank">${i + 1}位</div>
+            <div style="flex:1;">
+              <div class="charter-name">${r.ds}（期待度 ${r.score}pt）</div>
+              <div class="charter-note">${fallbackTideLabel(r.ds)}・${moon.name} (月齢${moon.age.toFixed(1)})</div>
+            </div>
+            <button class="chip" data-jump="${r.ds}" type="button">開く</button>
           </div>
-          <button class="chip" data-jump="${r.ds}" type="button">開く</button>
-        </div>
-      `).join("");
+        `;
+      }).join("");
 
       document.querySelectorAll("[data-jump]").forEach((btn) => {
         btn.addEventListener("click", () => {
