@@ -145,12 +145,106 @@
     }
     .kpi .label { font-size: 11px; color: var(--muted); }
     .kpi .val { font-size: 13px; font-weight: 700; margin-top: 3px; line-height: 1.35; }
+
+    /* インタラクティブ・タイドグラフ */
+    .tide-box {
+      position: relative;
+      margin-top: 10px;
+      background: rgba(7, 13, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 10px 8px 6px;
+      touch-action: none;
+      user-select: none;
+    }
+    .tide-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 0 4px 4px;
+    }
+    .tide-title { font-size: 14px; font-weight: 700; }
+    .tide-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
     svg.tide {
       width: 100%;
-      height: 170px;
+      height: 220px;
       display: block;
-      margin-top: 8px;
+      cursor: crosshair;
     }
+    .tide-tooltip {
+      position: absolute;
+      top: 52px;
+      right: 16px;
+      min-width: 158px;
+      background: rgba(15, 25, 43, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 9px 11px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      z-index: 5;
+      font-size: 12px;
+    }
+    .tt-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    .tt-dir {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+    .tt-dir.up { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
+    .tt-dir.slack { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .tt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .tt-row strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    .extremes-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px 2px 2px;
+      scrollbar-width: none;
+    }
+    .extremes-strip::-webkit-scrollbar { display: none; }
+    .ext-pill {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 7px 11px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .ext-pill.high { border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+    .ext-pill.low { border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+
     .chips {
       display: flex;
       flex-wrap: wrap;
@@ -233,7 +327,7 @@
 <body>
   <div class="app">
     <div class="notice">
-      ※ 風・波・潮位は Open-Meteo を利用（30分キャッシュ・欠損時は目安/推算補完）。月齢・月相は天文周期から演算。対象魚はエリア×季節で自動切替。期待度スコア・遊漁船ランキングはサンプルデータです。
+      ※ 風・波・潮位は Open-Meteo を利用（30分/60分キャッシュ・欠損時は目安/推算補完）。月齢・月相は天文周期から演算。対象魚はエリア×季節で自動切替。期待度スコア・遊漁船ランキングはサンプルデータです。
     </div>
 
     <header>
@@ -274,7 +368,32 @@
           <div class="kpi"><div class="label">満潮 / 干潮</div><div class="val" id="extremes">--</div></div>
           <div class="kpi"><div class="label">風・波目安</div><div class="val" id="seaState">--</div></div>
         </div>
-        <svg class="tide" id="tideSvg" viewBox="0 0 480 170" aria-label="タイドグラフ"></svg>
+
+        <div class="tide-box" id="tideBox">
+          <div class="tide-top">
+            <div>
+              <div class="tide-title">タイドグラフ (24h)</div>
+              <div class="tide-hint">タップ / なぞって時刻別の潮位を確認</div>
+            </div>
+            <div class="legend">
+              <span><i class="swatch" style="background:rgba(245,158,11,0.55)"></i>マズメ</span>
+              <span><i class="swatch" style="background:rgba(52,211,153,0.65)"></i>狙い目</span>
+            </div>
+          </div>
+
+          <div class="tide-tooltip" id="tideTooltip">
+            <div class="tt-head">
+              <span id="ttTime">10:53</span>
+              <span class="tt-dir" id="ttDir">下げ</span>
+            </div>
+            <div class="tt-row"><span>潮位</span><strong id="ttCm">-- cm</strong></div>
+            <div class="tt-row"><span>推定風</span><strong id="ttWind">-- m/s</strong></div>
+          </div>
+
+          <svg class="tide" id="tideSvg" viewBox="0 0 500 220" aria-label="タイドグラフ"></svg>
+        </div>
+
+        <div class="extremes-strip" id="extremesStrip"></div>
         <div class="moon-note" id="moonSquidNote">イカ釣り目安: 演算中...</div>
       </div>
 
@@ -310,20 +429,20 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "tide_and_bite_state_v5";
+    const STORAGE_KEY = "tide_and_bite_state_v6";
     const SEA_CACHE_TTL_MS = 30 * 60 * 1000;
     const TIDE_CACHE_TTL_MS = 60 * 60 * 1000;
     const SYNODIC_MONTH = 29.53058867;
 
     const AREAS = [
-      { id: "kobe",    name: "神戸（垂水・須磨・神戸港）",   lat: 34.61, lon: 135.08, wind: "北西 4m / 波 0.7m" },
-      { id: "akashi",  name: "明石（明石海峡周辺）",         lat: 34.62, lon: 134.99, wind: "北西 5m / 波 0.9m" },
-      { id: "awaji",   name: "淡路島（岩屋・洲本・南あわじ）", lat: 34.33, lon: 134.96, wind: "北 5m / 波 1.0m" },
-      { id: "osaka",   name: "大阪湾（泉南・岬・関空沖）",   lat: 34.39, lon: 135.16, wind: "北西 4m / 波 0.8m" },
-      { id: "shikoku", name: "四国（鳴門・徳島・高松周辺）", lat: 34.23, lon: 134.72, wind: "北 5m / 波 1.1m" },
-      { id: "fukui",   name: "福井（敦賀・小浜・若狭湾）",   lat: 35.78, lon: 135.95, wind: "西 6m / 波 1.5m" },
-      { id: "maizuru", name: "舞鶴（舞鶴湾・冠島周辺）",     lat: 35.73, lon: 135.43, wind: "北西 6m / 波 1.4m" },
-      { id: "tango",   name: "丹後（宮津・伊根・経ヶ岬）",   lat: 35.82, lon: 135.24, wind: "北西 7m / 波 1.6m" }
+      { id: "kobe",    name: "神戸（垂水・須磨・神戸港）",   lat: 34.61, lon: 135.08, wind: "北西 4m / 波 0.7m", baseWind: 4.0 },
+      { id: "akashi",  name: "明石（明石海峡周辺）",         lat: 34.62, lon: 134.99, wind: "北西 5m / 波 0.9m", baseWind: 5.0 },
+      { id: "awaji",   name: "淡路島（岩屋・洲本・南あわじ）", lat: 34.33, lon: 134.96, wind: "北 5m / 波 1.0m",   baseWind: 5.0 },
+      { id: "osaka",   name: "大阪湾（泉南・岬・関空沖）",   lat: 34.39, lon: 135.16, wind: "北西 4m / 波 0.8m", baseWind: 4.0 },
+      { id: "shikoku", name: "四国（鳴門・徳島・高松周辺）", lat: 34.23, lon: 134.72, wind: "北 5m / 波 1.1m",   baseWind: 5.0 },
+      { id: "fukui",   name: "福井（敦賀・小浜・若狭湾）",   lat: 35.78, lon: 135.95, wind: "西 6m / 波 1.5m",   baseWind: 6.0 },
+      { id: "maizuru", name: "舞鶴（舞鶴湾・冠島周辺）",     lat: 35.73, lon: 135.43, wind: "北西 6m / 波 1.4m", baseWind: 6.0 },
+      { id: "tango",   name: "丹後（宮津・伊根・経ヶ岬）",   lat: 35.82, lon: 135.24, wind: "北西 7m / 波 1.6m", baseWind: 7.0 }
     ];
 
     const AREA_REGION = {
@@ -457,15 +576,20 @@
       dateStr: new Date().toISOString().slice(0, 10),
       mode: "shore",
       selectedFish: "ALL",
-      view: "daily"
+      view: "daily",
+      scrubHour: 10.88
     };
+
+    let currentTidePts = [];
+    let currentHourlyWind = new Array(25).fill(4.0);
+    let currentExtremes = [];
 
     function getMoonInfo(dateStr) {
       const targetMs = Date.parse(`${dateStr}T12:00:00Z`);
       const refNewMoonMs = Date.UTC(2000, 0, 6, 18, 14, 0);
       const daysSince = (targetMs - refNewMoonMs) / 86400000;
       const age = ((daysSince % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH;
-      const phase = age / SYNODIC_MONTH; // 0=新月, 0.5=満月
+      const phase = age / SYNODIC_MONTH;
       const illumination = Math.round(((1 - Math.cos(2 * Math.PI * phase)) / 2) * 100);
 
       let name = "中潮月";
@@ -495,35 +619,26 @@
         name = "晦・新月前";
         note = "イカ釣り目安: ローライト優勢。活性が上がれば手返し良くテンポを合わせる。";
       }
-
       return { age, phase, illumination, name, note };
     }
 
     function renderMoonSvg(moon) {
       const svg = document.getElementById("moonSvg");
-      const r = 9;
-      const cx = 12, cy = 12;
-      const k = Math.cos(2 * Math.PI * moon.phase); // +1=新月, -1=満月
+      const r = 9, cx = 12, cy = 12;
+      const k = Math.cos(2 * Math.PI * moon.phase);
       const rx = Math.abs(k) * r;
       const waxing = moon.phase < 0.5;
-
       let litPath = "";
-      if (moon.illumination <= 2) {
-        litPath = "";
-      } else if (moon.illumination >= 98) {
-        litPath = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fde68a" />`;
-      } else if (waxing) {
+      if (moon.illumination <= 2) litPath = "";
+      else if (moon.illumination >= 98) litPath = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fde68a" />`;
+      else if (waxing) {
         const sweepTerm = k >= 0 ? 0 : 1;
         litPath = `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepTerm} ${cx} ${cy - r} Z" fill="#fde68a" />`;
       } else {
         const sweepTerm = k >= 0 ? 1 : 0;
         litPath = `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 0 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepTerm} ${cx} ${cy - r} Z" fill="#fde68a" />`;
       }
-
-      svg.innerHTML = `
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2" />
-        ${litPath}
-      `;
+      svg.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2" />${litPath}`;
     }
 
     function getSeasonKey(month) {
@@ -553,35 +668,33 @@
 
     function formatSeaText(windSpeedMs, windDirDeg, waveHeightM, fallbackWave) {
       const dir = degToDir(windDirDeg);
-      const windPart = typeof windSpeedMs === "number"
-        ? `${dir ? dir + " " : ""}${windSpeedMs.toFixed(1)}m`
-        : "--m";
-      const wavePart = typeof waveHeightM === "number"
-        ? `波 ${waveHeightM.toFixed(1)}m`
-        : `波 ${fallbackWave} (目安)`;
+      const windPart = typeof windSpeedMs === "number" ? `${dir ? dir + " " : ""}${windSpeedMs.toFixed(1)}m` : "--m";
+      const wavePart = typeof waveHeightM === "number" ? `波 ${waveHeightM.toFixed(1)}m` : `波 ${fallbackWave} (目安)`;
       return `${windPart} / ${wavePart}`;
     }
 
     async function fetchSeaCondition(area) {
-      const cacheKey = `tide_bite_sea_v5_${area.id}`;
+      const cacheKey = `tide_bite_sea_v6_${area.id}`;
       const fallbackWave = extractFallbackWave(area.wind);
       let staleText = null;
+      let staleHourlyWind = null;
 
       try {
         const raw = localStorage.getItem(cacheKey);
         if (raw) {
           const cached = JSON.parse(raw);
           staleText = cached.text;
+          staleHourlyWind = cached.hourlyWind;
           const hasMissingWave = typeof staleText === "string" && staleText.includes("波 --m");
           if (!hasMissingWave && Date.now() - cached.ts < SEA_CACHE_TTL_MS && cached.text) {
-            return { text: cached.text, source: "cache" };
+            return { text: cached.text, hourlyWind: cached.hourlyWind, source: "cache" };
           }
         }
       } catch (_) {}
 
       const weatherUrl =
         `https://api.open-meteo.com/v1/forecast?latitude=${area.lat}&longitude=${area.lon}` +
-        `&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo`;
+        `&current=wind_speed_10m,wind_direction_10m&hourly=wind_speed_10m&forecast_days=2&wind_speed_unit=ms&timezone=Asia%2FTokyo`;
       const marineUrl =
         `https://marine-api.open-meteo.com/v1/marine?latitude=${area.lat}&longitude=${area.lon}` +
         `&current=wave_height,swell_wave_height&timezone=Asia%2FTokyo`;
@@ -598,6 +711,11 @@
             ? mJson.current.wave_height
             : mJson?.current?.swell_wave_height;
 
+        const hourlyWindRaw = wJson?.hourly?.wind_speed_10m;
+        const hourlyWind = Array.isArray(hourlyWindRaw) && hourlyWindRaw.length >= 24
+          ? hourlyWindRaw.slice(0, 25).map((v) => (typeof v === "number" ? v : (windSpeed ?? area.baseWind)))
+          : null;
+
         if (typeof windSpeed !== "number" && typeof waveHeight !== "number") {
           throw new Error("Empty marine response");
         }
@@ -605,13 +723,13 @@
         const text = formatSeaText(windSpeed, windDir, waveHeight, fallbackWave);
         if (!text.includes("波 --m")) {
           try {
-            localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), text }));
+            localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), text, hourlyWind }));
           } catch (_) {}
         }
-        return { text, source: "api" };
+        return { text, hourlyWind, source: "api" };
       } catch (_) {
         const usableStale = staleText && !staleText.includes("波 --m") ? staleText : null;
-        return { text: usableStale || area.wind, source: "fallback" };
+        return { text: usableStale || area.wind, hourlyWind: staleHourlyWind, source: "fallback" };
       }
     }
 
@@ -631,25 +749,36 @@
     }
 
     function fallbackTideLabel(dateStr) {
-      const moon = getMoonInfo(dateStr);
-      const age = moon.age;
+      const age = getMoonInfo(dateStr).age;
       if (age < 2 || (age > 13.5 && age < 16.5)) return "大潮";
       if (age < 6 || (age > 17 && age < 21)) return "中潮";
       if (age < 10 || age > 24) return "小潮";
       return "若潮・長潮";
     }
 
-    function computeTideMetrics(pts, dateStr, isApi) {
-      const highs = [];
-      const lows = [];
+    function fmtHm(hourFloat) {
+      const totalMin = Math.max(0, Math.min(24 * 60, Math.round(hourFloat * 60)));
+      const hh = String(Math.floor(totalMin / 60)).padStart(2, "0");
+      const mm = String(totalMin % 60).padStart(2, "0");
+      return `${hh}:${mm}`;
+    }
+
+    function findExtremes(pts) {
+      const ex = [];
       for (let i = 1; i < pts.length - 1; i++) {
         const prev = pts[i - 1].cm, curr = pts[i].cm, next = pts[i + 1].cm;
-        if (curr >= prev && curr >= next && curr > 110) highs.push({ h: pts[i].h, cm: curr });
-        if (curr <= prev && curr <= next && curr < 110) lows.push({ h: pts[i].h, cm: curr });
+        if (curr >= prev && curr >= next) ex.push({ type: "high", label: "満潮", h: pts[i].h, cm: curr });
+        else if (curr <= prev && curr <= next) ex.push({ type: "low", label: "干潮", h: pts[i].h, cm: curr });
       }
-      const fmtH = (h) => `${String(Math.floor(h)).padStart(2, "0")}:00`;
-      const highTxt = highs.length ? `満${fmtH(highs[0].h)}` : "満--:--";
-      const lowTxt = lows.length ? `干${fmtH(lows[0].h)}` : "干--:--";
+      return ex.slice(0, 4);
+    }
+
+    function computeTideMetrics(pts, dateStr, isApi) {
+      const ex = findExtremes(pts);
+      const firstHigh = ex.find((e) => e.type === "high");
+      const firstLow = ex.find((e) => e.type === "low");
+      const highTxt = firstHigh ? `満${fmtHm(firstHigh.h)}` : "満--:--";
+      const lowTxt = firstLow ? `干${fmtHm(firstLow.h)}` : "干--:--";
 
       const rangeCm = Math.max(...pts.map((p) => p.cm)) - Math.min(...pts.map((p) => p.cm));
       let tideName = fallbackTideLabel(dateStr);
@@ -675,7 +804,7 @@
         }
       }
 
-      return { tideName, extremes: `${highTxt} / ${lowTxt}`, bestWindow };
+      return { tideName, extremes: `${highTxt} / ${lowTxt}`, bestWindow, extremesList: ex };
     }
 
     async function fetchTideData(area, dateStr) {
@@ -708,20 +837,178 @@
           const h = Number(t.slice(11, 13)) || i;
           const v = typeof vals[i] === "number" ? vals[i] : minM;
           const cm = Math.round((v - minM) * 100 + 40);
-          return { h, cm, rawM: v };
+          return { h, cm };
         });
+        if (pts.length === 24) pts.push({ h: 24, cm: pts[pts.length - 1].cm });
 
-        if (pts.length === 24) {
-          pts.push({ h: 24, cm: pts[pts.length - 1].cm, rawM: pts[pts.length - 1].rawM });
-        }
-
-        try {
-          localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), pts }));
-        } catch (_) {}
+        try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), pts })); } catch (_) {}
         return { pts, isApi: true, source: "api" };
       } catch (_) {
         return { pts: fallbackTideSeries(dateStr), isApi: false, source: "fallback" };
       }
+    }
+
+    function sampleAtHour(pts, hourFloat) {
+      if (!pts.length) return { cm: 100, dirText: "中立", dirClass: "" };
+      const h = Math.max(0, Math.min(24, hourFloat));
+      const idx = Math.min(pts.length - 2, Math.floor(h));
+      const p0 = pts[idx];
+      const p1 = pts[idx + 1] || p0;
+      const frac = h - p0.h;
+      const cm = Math.round(p0.cm + (p1.cm - p0.cm) * frac);
+      const slope = p1.cm - p0.cm;
+      if (Math.abs(slope) < 2) return { cm, dirText: "潮止まり", dirClass: "slack" };
+      if (slope > 0) return { cm, dirText: "上げ", dirClass: "up" };
+      return { cm, dirText: "下げ", dirClass: "" };
+    }
+
+    function updateScrubOverlay(hourFloat) {
+      state.scrubHour = Math.max(0, Math.min(24, hourFloat));
+      const svg = document.getElementById("tideSvg");
+      const padL = 42, padR = 16, padT = 26, padB = 34;
+      const w = 500, h = 220;
+      const toX = (hour) => padL + (hour / 24) * (w - padL - padR);
+
+      const minCm = Math.min(...currentTidePts.map((p) => p.cm), 40);
+      const maxCm = Math.max(...currentTidePts.map((p) => p.cm), 160);
+      const span = Math.max(maxCm - minCm, 20);
+      const toY = (cm) => h - padB - ((cm - minCm) / span) * (h - padT - padB);
+
+      const sampled = sampleAtHour(currentTidePts, state.scrubHour);
+      const x = toX(state.scrubHour);
+      const y = toY(sampled.cm);
+
+      const cursorLine = svg.querySelector("#cursorLine");
+      const cursorDot = svg.querySelector("#cursorDot");
+      if (cursorLine && cursorDot) {
+        cursorLine.setAttribute("x1", x.toFixed(1));
+        cursorLine.setAttribute("x2", x.toFixed(1));
+        cursorDot.setAttribute("cx", x.toFixed(1));
+        cursorDot.setAttribute("cy", y.toFixed(1));
+      }
+
+      const windIdx = Math.min(currentHourlyWind.length - 1, Math.round(state.scrubHour));
+      const windVal = currentHourlyWind[windIdx];
+
+      document.getElementById("ttTime").textContent = fmtHm(state.scrubHour);
+      const dirEl = document.getElementById("ttDir");
+      dirEl.textContent = sampled.dirText;
+      dirEl.className = `tt-dir ${sampled.dirClass}`;
+      document.getElementById("ttCm").textContent = `${sampled.cm} cm`;
+      document.getElementById("ttWind").textContent = typeof windVal === "number" ? `${windVal.toFixed(1)} m/s` : "-- m/s";
+
+      // 右端被り防止（カーソルが右半分にあるときはツールチップを左側に寄せる）
+      const box = document.getElementById("tideBox");
+      const tt = document.getElementById("tideTooltip");
+      const ratio = state.scrubHour / 24;
+      if (ratio > 0.56) {
+        tt.style.left = "54px";
+        tt.style.right = "auto";
+      } else {
+        tt.style.left = "auto";
+        tt.style.right = "16px";
+      }
+      box.dataset.hour = String(state.scrubHour);
+    }
+
+    function renderTideSvg(pts) {
+      currentTidePts = pts;
+      const svg = document.getElementById("tideSvg");
+      const padL = 42, padR = 16, padT = 26, padB = 34;
+      const w = 500, h = 220;
+
+      const minCm = Math.min(...pts.map((p) => p.cm), 40);
+      const maxCm = Math.max(...pts.map((p) => p.cm), 160);
+      const span = Math.max(maxCm - minCm, 20);
+
+      const toX = (hour) => padL + (hour / 24) * (w - padL - padR);
+      const toY = (cm) => h - padB - ((cm - minCm) / span) * (h - padT - padB);
+
+      const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${toX(p.h).toFixed(1)},${toY(p.cm).toFixed(1)}`).join(" ");
+      const areaPath = `${linePath} L${toX(24)},${h - padB} L${toX(0)},${h - padB} Z`;
+
+      const yTicks = [0, 0.5, 1].map((t) => {
+        const val = Math.round(minCm + span * t);
+        const y = toY(val);
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3 3" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" fill="#93a6be" font-size="11" text-anchor="end">${val}</text>
+        `;
+      }).join("");
+
+      const xTicks = [0, 6, 12, 18, 24].map((hr) => {
+        const x = toX(hr);
+        return `<text x="${x.toFixed(1)}" y="${h - 10}" fill="#93a6be" font-size="11" text-anchor="middle">${String(hr).padStart(2, "0")}:00</text>`;
+      }).join("");
+
+      const extMarkers = currentExtremes.map((e) => {
+        const x = toX(e.h);
+        const y = toY(e.cm);
+        const color = e.type === "high" ? "#38bdf8" : "#f59e0b";
+        const dy = e.type === "high" ? -12 : 20;
+        return `
+          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${color}" stroke="#070d17" stroke-width="1.5" />
+          <text x="${x.toFixed(1)}" y="${(y + dy).toFixed(1)}" fill="${color}" font-size="11" font-weight="700" text-anchor="middle">${fmtHm(e.h)}(${e.cm})</text>
+        `;
+      }).join("");
+
+      svg.innerHTML = `
+        <rect x="${toX(5)}" y="${padT}" width="${toX(8) - toX(5)}" height="${h - padT - padB}" fill="rgba(245,158,11,0.16)" />
+        <rect x="${toX(16.5)}" y="${padT}" width="${toX(19) - toX(16.5)}" height="${h - padT - padB}" fill="rgba(245,158,11,0.16)" />
+        <rect x="${toX(6)}" y="${padT}" width="${toX(11.5) - toX(6)}" height="${h - padT - padB}" fill="rgba(52,211,153,0.14)" />
+        ${yTicks}
+        ${xTicks}
+        <path d="${areaPath}" fill="rgba(56,189,248,0.18)" />
+        <path d="${linePath}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
+        ${extMarkers}
+        <line id="cursorLine" x1="${toX(state.scrubHour)}" y1="${padT}" x2="${toX(state.scrubHour)}" y2="${h - padB}" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4" />
+        <circle id="cursorDot" cx="${toX(state.scrubHour)}" cy="${toY(sampleAtHour(pts, state.scrubHour).cm)}" r="6.5" fill="#34d399" stroke="#070d17" stroke-width="2" />
+      `;
+      updateScrubOverlay(state.scrubHour);
+    }
+
+    function renderExtremesStrip(list) {
+      const strip = document.getElementById("extremesStrip");
+      if (!list.length) {
+        strip.innerHTML = "";
+        return;
+      }
+      strip.innerHTML = list.map((e) => `
+        <button class="ext-pill ${e.type}" data-hour="${e.h}" type="button">
+          <strong>${e.label}</strong>
+          <span>${fmtHm(e.h)}</span>
+          <span style="opacity:0.85;">${e.cm}cm</span>
+        </button>
+      `).join("");
+      strip.querySelectorAll(".ext-pill").forEach((btn) => {
+        btn.addEventListener("click", () => updateScrubOverlay(Number(btn.dataset.hour)));
+      });
+    }
+
+    function setupTideScrub() {
+      const svg = document.getElementById("tideSvg");
+      let dragging = false;
+
+      const hourFromEvent = (e) => {
+        const rect = svg.getBoundingClientRect();
+        const padL = (42 / 500) * rect.width;
+        const padR = (16 / 500) * rect.width;
+        const usable = Math.max(1, rect.width - padL - padR);
+        const ratio = (e.clientX - rect.left - padL) / usable;
+        return Math.max(0, Math.min(24, ratio * 24));
+      };
+
+      svg.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        svg.setPointerCapture(e.pointerId);
+        updateScrubOverlay(hourFromEvent(e));
+      });
+      svg.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        updateScrubOverlay(hourFromEvent(e));
+      });
+      svg.addEventListener("pointerup", () => { dragging = false; });
+      svg.addEventListener("pointercancel", () => { dragging = false; });
     }
 
     function loadCache() {
@@ -743,36 +1030,14 @@
       } catch (_) {}
     }
 
-    function renderTideSvg(pts) {
-      const svg = document.getElementById("tideSvg");
-      const w = 480, h = 170, padX = 24, padY = 20;
-      const minCm = Math.min(...pts.map((p) => p.cm));
-      const maxCm = Math.max(...pts.map((p) => p.cm));
-      const span = Math.max(maxCm - minCm, 20);
-      const maxH = Math.max(...pts.map((p) => p.h), 24);
-
-      const toX = (hour) => padX + (hour / maxH) * (w - padX * 2);
-      const toY = (cm) => h - padY - ((cm - minCm) / span) * (h - padY * 2);
-
-      const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${toX(p.h).toFixed(1)},${toY(p.cm).toFixed(1)}`).join(" ");
-      const areaPath = `${linePath} L${toX(maxH)},${h - padY} L${toX(0)},${h - padY} Z`;
-
-      svg.innerHTML = `
-        <rect x="${toX(5)}" y="${padY}" width="${toX(8) - toX(5)}" height="${h - padY * 2}" fill="rgba(52,211,153,0.14)" />
-        <rect x="${toX(16.5)}" y="${padY}" width="${toX(19) - toX(16.5)}" height="${h - padY * 2}" fill="rgba(52,211,153,0.14)" />
-        <path d="${areaPath}" fill="rgba(56,189,248,0.18)" />
-        <path d="${linePath}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
-        <text x="${toX(5) + 4}" y="14" fill="#34d399" font-size="11">朝マズメ</text>
-        <text x="${toX(16.5) + 4}" y="14" fill="#34d399" font-size="11">夕マズメ</text>
-      `;
-    }
-
     function renderDaily() {
       const area = AREAS.find((a) => a.id === state.areaId) || AREAS[0];
       const pack = getPatternsFor(state.areaId, state.dateStr);
       const moon = getMoonInfo(state.dateStr);
       const currentAreaId = area.id;
       const currentDateStr = state.dateStr;
+
+      currentHourlyWind = new Array(25).fill(area.baseWind);
 
       document.getElementById("dateInput").value = state.dateStr;
       document.getElementById("monthInput").value = state.dateStr.slice(0, 7);
@@ -783,31 +1048,35 @@
 
       const initialPts = fallbackTideSeries(state.dateStr);
       const initialMetrics = computeTideMetrics(initialPts, state.dateStr, false);
+      currentExtremes = initialMetrics.extremesList;
       document.getElementById("tideName").textContent = initialMetrics.tideName;
       document.getElementById("bestWindow").textContent = initialMetrics.bestWindow;
       document.getElementById("extremes").textContent = initialMetrics.extremes;
+      renderExtremesStrip(currentExtremes);
       renderTideSvg(initialPts);
 
       fetchTideData(area, state.dateStr).then(({ pts, isApi, source }) => {
         if (state.areaId !== currentAreaId || state.dateStr !== currentDateStr) return;
         const m = computeTideMetrics(pts, currentDateStr, isApi);
+        currentExtremes = m.extremesList;
         document.getElementById("tideName").textContent = m.tideName;
         document.getElementById("bestWindow").textContent = m.bestWindow;
         document.getElementById("extremes").textContent = m.extremes;
+        renderExtremesStrip(currentExtremes);
         renderTideSvg(pts);
-        if (source === "api") {
-          document.getElementById("cacheStatus").textContent = "潮汐API演算済 (Open-Meteo)";
-        }
+        if (source === "api") document.getElementById("cacheStatus").textContent = "潮汐API演算済 (Open-Meteo)";
       });
 
       const seaEl = document.getElementById("seaState");
       seaEl.textContent = area.wind;
-      fetchSeaCondition(area).then(({ text, source }) => {
+      fetchSeaCondition(area).then(({ text, hourlyWind, source }) => {
         if (state.areaId !== currentAreaId) return;
         seaEl.textContent = text;
-        if (source === "api") {
-          document.getElementById("cacheStatus").textContent = "海況・潮汐API更新済";
+        if (Array.isArray(hourlyWind) && hourlyWind.length) {
+          currentHourlyWind = hourlyWind;
+          updateScrubOverlay(state.scrubHour);
         }
+        if (source === "api") document.getElementById("cacheStatus").textContent = "海況・潮汐API更新済";
       });
 
       document.getElementById("modeShore").classList.toggle("active", state.mode === "shore");
@@ -936,6 +1205,7 @@
       document.getElementById("tabDaily").addEventListener("click", () => switchView("daily"));
       document.getElementById("tabMonthly").addEventListener("click", () => switchView("monthly"));
 
+      setupTideScrub();
       renderDaily();
     }
 
