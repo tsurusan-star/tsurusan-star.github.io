@@ -95,4 +95,1070 @@
       position: relative;
       overflow: hidden;
     }
-    .home
+    .home-card-btn strong { font-size: 17px; }
+    .home-card-btn span { font-size: 12px; color: #334155; }
+    .home-card-icon {
+      position: absolute;
+      right: 8px;
+      bottom: 6px;
+      font-size: 32px;
+      opacity: 0.22;
+    }
+
+    .section-bar {
+      background: #0a0f18;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 14px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .section-blue {
+      background: #1d4ed8;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 12px;
+    }
+    .point-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(14,22,36,0.92);
+      cursor: pointer;
+    }
+    .point-row:active { background: var(--surface-2); }
+    .point-heart { color: #ef4444; font-size: 18px; }
+    .point-name { flex: 1; font-size: 15px; font-weight: 700; }
+    .point-weather { font-size: 18px; }
+    .bi-badge {
+      display: inline-flex;
+      align-items: center;
+      background: #111827;
+      border: 1px solid var(--bi);
+      border-radius: 5px;
+      overflow: hidden;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .bi-badge .k { background: var(--bi); color: var(--bi-text); padding: 2px 5px; }
+    .bi-badge .v { color: #fff; padding: 2px 7px; min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
+    .chev { color: #cbd5e1; font-size: 16px; }
+
+    /* Header bar for subviews */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) 12px 10px;
+      background: #09101d;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-title { font-size: 16px; font-weight: 800; }
+    .btn-sm {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-yellow {
+      background: var(--bi);
+      color: #0f172a;
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* My points edit */
+    .info-box {
+      margin: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.5;
+      background: rgba(14,22,36,0.7);
+    }
+    .edit-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .arrow-btn {
+      background: #1d4ed8;
+      color: #fff;
+      border: 0;
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .arrow-btn:disabled { opacity: 0.25; cursor: default; }
+    .del-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: #94a3b8;
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+    }
+
+    /* Detail view */
+    .detail-date-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #0a1426;
+      border-bottom: 1px solid var(--border);
+    }
+    .date-pill {
+      background: #3b82f6;
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .hourly-table-wrap {
+      overflow-x: auto;
+      background: #0a111d;
+      border-bottom: 1px solid var(--border);
+    }
+    table.hourly {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: center;
+      min-width: 440px;
+    }
+    table.hourly th, table.hourly td {
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(148,163,184,0.12);
+    }
+    table.hourly th { color: var(--muted); font-weight: 600; width: 46px; position: sticky; left: 0; background: #0a111d; }
+    .temp-pill-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #070d17;
+    }
+    .temp-badge {
+      background: #1d4ed8;
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .quick-radar-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 8px 10px;
+      background: #09101d;
+    }
+    .quick-radar-btn {
+      background: var(--surface-2);
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tide-box {
+      position: relative;
+      margin: 10px 10px 6px;
+      background: #0a1220;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px 6px;
+      touch-action: none;
+    }
+    svg.chart { width: 100%; height: 195px; display: block; cursor: crosshair; }
+    svg.pressure-chart { width: 100%; height: 165px; display: block; }
+    .tt {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: rgba(15,25,43,0.96);
+      border: 1px solid rgba(56,189,248,0.5);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11px;
+      pointer-events: none;
+      line-height: 1.45;
+    }
+    .extremes-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 10px 8px;
+      scrollbar-width: none;
+    }
+    .ext-pill {
+      flex: 0 0 auto;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .moon-bi-row {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 8px;
+      padding: 10px;
+    }
+    .moon-box {
+      background: radial-gradient(circle at 50% 35%, #475569, #0f172a);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .moon-box .age { font-size: 20px; font-weight: 900; color: #fde047; }
+    .forecast-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .fc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .fc-card.active { border-color: var(--bi); background: rgba(250,204,21,0.12); }
+
+    /* MAP & Radar */
+    .map-container { width: 100%; height: calc(100dvh - var(--nav-h) - 130px); min-height: 360px; }
+    .radar-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 10px;
+      background: #09101d;
+    }
+    .radar-pill {
+      flex: 0 0 auto;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .radar-pill.active { background: #3b82f6; border-color: #60a5fa; color: #fff; font-weight: 700; }
+
+    /* Settings */
+    .setting-card {
+      margin: 10px 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .setting-desc {
+      margin: 6px 14px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .toggle {
+      appearance: none;
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: #334155;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toggle::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+    .toggle:checked { background: #eab308; }
+    .toggle:checked::after { transform: translateX(20px); }
+
+    /* Bottom nav */
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 0;
+      width: 100%;
+      max-width: 540px;
+      height: calc(var(--nav-h) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: #070b12;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      z-index: 100;
+    }
+    .nav-btn {
+      background: transparent;
+      border: 0;
+      color: #94a3b8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10px;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+    .nav-btn .ico { font-size: 18px; line-height: 1; }
+    .nav-btn.active { color: #38bdf8; font-weight: 700; }
+
+    /* Modal / pref list */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 75dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- HOME -->
+    <section id="view-home" class="view active">
+      <div class="hero">
+        <div class="brand">TIDE &amp; BITE <span class="bi-tag">BI</span></div>
+        <div class="home-actions">
+          <button class="home-card-btn" id="btnPrefSearch" type="button">
+            <strong>都道府県 &gt;</strong>
+            <span>から探す</span>
+            <div class="home-card-icon">🗺</div>
+          </button>
+          <button class="home-card-btn" id="btnGpsSearch" type="button">
+            <strong>現在地 &gt;</strong>
+            <span>から探す</span>
+            <div class="home-card-icon">📍</div>
+          </button>
+        </div>
+      </div>
+      <div class="section-bar">マイポイント</div>
+      <div id="homeMyPoints"></div>
+    </section>
+
+    <!-- マイポイント編集 -->
+    <section id="view-mypoints" class="view">
+      <div class="topbar">
+        <span style="width:42px;"></span>
+        <span class="topbar-title">マイポイント</span>
+        <button class="btn-sm" id="btnAddPoint" type="button">＋追加</button>
+      </div>
+      <div class="info-box">
+        一番上のマイポイントは、<br />起動時ショートカット／優先表示されます。
+      </div>
+      <div id="editMyPoints"></div>
+    </section>
+
+    <!-- ポイント詳細（タイド・気圧・月齢） -->
+    <section id="view-detail" class="view">
+      <div class="topbar">
+        <button class="btn-sm" id="btnBackHome" type="button">＜ 戻る</button>
+        <span class="topbar-title" id="detailTitle">ポイント名</span>
+        <button class="btn-sm" id="btnFavToggle" type="button">♡</button>
+      </div>
+      <div class="detail-date-bar">
+        <button class="btn-sm" id="btnPrevDay" type="button">◀</button>
+        <span class="date-pill" id="detailDatePill">--月--日</span>
+        <button class="btn-sm" id="btnNextDay" type="button">▶</button>
+        <input id="detailDateInput" type="date" style="background:var(--surface-2);color:#fff;border:1px solid var(--border);border-radius:6px;padding:4px 6px;font-size:13px;" />
+      </div>
+
+      <div class="hourly-table-wrap">
+        <table class="hourly" id="hourlyTable"></table>
+      </div>
+
+      <div class="temp-pill-row">
+        <span class="temp-badge" id="detailTempBadge">🌡 水温 --.-℃</span>
+        <span class="sub" id="detailCurrentTxt">海流 --</span>
+      </div>
+
+      <div class="quick-radar-row">
+        <button class="quick-radar-btn" data-jump-tab="radar" type="button">🌧 雨雲レーダー</button>
+        <button class="quick-radar-btn" data-jump-tab="radar" type="button">🌀 風レーダー</button>
+        <button class="quick-radar-btn" data-jump-tab="map" type="button">🗺 MAP</button>
+      </div>
+
+      <div class="tide-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px 4px;">
+          <strong style="font-size:13px;">タイドグラフ (24h)</strong>
+          <span class="sub" id="detailTideType">中潮</span>
+        </div>
+        <div class="tt" id="tideTt">
+          <div><strong id="ttTime">12:00</strong> <span id="ttDir">下げ</span></div>
+          <div>潮位 <strong id="ttCm">-- cm</strong></div>
+          <div>気圧 <strong id="ttPres">---- hPa</strong></div>
+        </div>
+        <svg class="chart" id="detailTideSvg" viewBox="0 0 480 195"></svg>
+      </div>
+      <div class="extremes-strip" id="detailExtStrip"></div>
+
+      <div class="section-blue">気圧グラフ（<span id="pressureNow">1013.0</span> hPa）</div>
+      <div style="padding:8px 10px;background:#0a1426;">
+        <svg class="pressure-chart" id="pressureSvg" viewBox="0 0 480 165"></svg>
+      </div>
+
+      <div class="moon-bi-row">
+        <div class="moon-box">
+          <div>月齢</div>
+          <div class="age" id="detailMoonAge">--.-</div>
+          <div id="detailMoonName">--</div>
+          <div style="color:#cbd5e1;margin-top:2px;" id="detailMoonMeta">--</div>
+        </div>
+        <div class="forecast-4" id="forecast4"></div>
+      </div>
+    </section>
+
+    <!-- MAP -->
+    <section id="view-map" class="view">
+      <div class="topbar">
+        <span class="topbar-title">ポイントMAP</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-sm" id="btnMapNormal" type="button">地図</button>
+          <button class="btn-sm" id="btnMapSat" type="button">航空写真</button>
+        </div>
+      </div>
+      <div id="mapContainer" class="map-container"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#09101d;border-top:1px solid var(--border);">
+        <div style="font-size:14px;font-weight:800;" id="mapSelectedName">兵庫突堤</div>
+        <button class="btn-yellow" id="btnOpenMapPoint" type="button">このポイントを見る ▶</button>
+      </div>
+    </section>
+
+    <!-- 雨風レーダー -->
+    <section id="view-radar" class="view">
+      <div class="topbar">
+        <span class="topbar-title">雨風レーダー</span>
+        <span class="sub" id="radarTimeLabel">現在</span>
+      </div>
+      <div id="radarContainer" class="map-container"></div>
+      <div class="radar-controls" id="radarSteps">
+        <button class="radar-pill active" data-step="0" type="button">現在</button>
+        <button class="radar-pill" data-step="1" type="button">10分後</button>
+        <button class="radar-pill" data-step="2" type="button">20分後</button>
+        <button class="radar-pill" data-step="3" type="button">30分後</button>
+        <button class="radar-pill" data-step="4" type="button">40分後</button>
+        <button class="radar-pill" data-step="5" type="button">50分後</button>
+        <button class="radar-pill" data-step="6" type="button">60分後</button>
+      </div>
+    </section>
+
+    <!-- 警報・災害 -->
+    <section id="view-alerts" class="view">
+      <div class="topbar">
+        <span class="topbar-title">警報・災害情報のエリアを選択</span>
+      </div>
+      <div id="alertAreasList"></div>
+    </section>
+
+    <!-- 設定 -->
+    <section id="view-settings" class="view">
+      <div class="topbar">
+        <span class="topbar-title">設定</span>
+      </div>
+      <div class="section-blue">アプリ起動時の表示画面</div>
+      <div class="setting-card">
+        <div>
+          <div style="font-weight:700;font-size:14px;">HOMEを表示</div>
+          <div class="sub">ポイント検索・マイポイント一覧</div>
+        </div>
+        <input type="radio" name="startView" value="home" id="svHome" />
+      </div>
+      <div class="setting-card">
+        <div>
+          <div style="font-weight:700;font-size:14px;">マイポイント最上部を表示</div>
+          <div class="sub">起動時にすぐタイドグラフを表示</div>
+        </div>
+        <input type="radio" name="startView" value="detail" id="svDetail" />
+      </div>
+
+      <div class="section-blue">警報・災害情報のエリア</div>
+      <div class="setting-card" id="btnGotoAlerts" style="cursor:pointer;">
+        <div>現在のエリア：<strong id="settingAlertArea" style="color:#facc15;">未設定</strong></div>
+        <span class="chev">＞</span>
+      </div>
+
+      <div class="section-blue">表示設定</div>
+      <div class="setting-card">
+        <div style="font-size:14px;font-weight:700;">グラフに「吸い上げ効果」を反映</div>
+        <input class="toggle" type="checkbox" id="tgSuction" />
+      </div>
+      <div class="setting-desc">
+        低気圧のときは潮位が高くなり、高気圧のときは潮位が低くなる現象です。標準気圧1013.25hPaを基準に、1hPa下がると潮位が1cm上がります。
+      </div>
+      <div class="setting-card">
+        <div style="font-size:14px;font-weight:700;">グラフの潮位の目盛りを自動調整</div>
+        <input class="toggle" type="checkbox" id="tgAutoScale" />
+      </div>
+    </section>
+  </div>
+
+  <!-- 都道府県/ポイント追加モーダル -->
+  <div class="modal" id="pointModal">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong>ポイントを選択</strong>
+        <button class="btn-sm" id="btnCloseModal" type="button">閉じる</button>
+      </div>
+      <div id="modalPointList"></div>
+    </div>
+  </div>
+
+  <!-- 下部6タブナビ -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" type="button"><span class="ico">🏠</span>HOME</button>
+    <button class="nav-btn" data-tab="mypoints" type="button"><span class="ico">❤</span>マイポイント</button>
+    <button class="nav-btn" data-tab="map" type="button"><span class="ico">⌖</span>MAP</button>
+    <button class="nav-btn" data-tab="radar" type="button"><span class="ico">🌧</span>雨風レーダー</button>
+    <button class="nav-btn" data-tab="alerts" type="button"><span class="ico">⚠</span>警報・災害</button>
+    <button class="nav-btn" data-tab="settings" type="button"><span class="ico">⚙</span>設定</button>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const STORE_KEY = "tide_bite_bi_v1";
+    const SYNODIC = 29.53058867;
+
+    const POINTS = [
+      { id: "hyogo",   pref: "兵庫県", name: "兵庫突堤",       lat: 34.656, lon: 135.178, temp: 16.5, cur: 0.7 },
+      { id: "fukae",   pref: "兵庫県", name: "深江浜",         lat: 34.707, lon: 135.291, temp: 16.5, cur: 0.6 },
+      { id: "tarumi",  pref: "兵庫県", name: "神戸（垂水・須磨）", lat: 34.624, lon: 135.060, temp: 16.8, cur: 1.1 },
+      { id: "akashi",  pref: "兵庫県", name: "明石海峡周辺",   lat: 34.620, lon: 134.990, temp: 17.0, cur: 1.8 },
+      { id: "ibi",     pref: "兵庫県", name: "伊毘漁港（淡路）", lat: 34.265, lon: 134.685, temp: 17.5, cur: 1.2 },
+      { id: "asamo",   pref: "京都府", name: "浅茂川漁港",     lat: 35.685, lon: 135.025, temp: 15.8, cur: 0.7 },
+      { id: "maizuru", pref: "京都府", name: "舞鶴湾・冠島周辺", lat: 35.730, lon: 135.430, temp: 16.0, cur: 0.8 },
+      { id: "tango",   pref: "京都府", name: "丹後（経ヶ岬）", lat: 35.820, lon: 135.240, temp: 16.2, cur: 0.9 },
+      { id: "fukui",   pref: "福井県", name: "若狭湾（小浜・敦賀）", lat: 35.780, lon: 135.950, temp: 15.9, cur: 0.6 },
+      { id: "osaka",   pref: "大阪府", name: "大阪湾（泉南）", lat: 34.390, lon: 135.160, temp: 17.1, cur: 0.8 },
+      { id: "naruto",  pref: "徳島県", name: "鳴門周辺",       lat: 34.230, lon: 134.720, temp: 17.8, cur: 1.9 }
+    ];
+
+    const ALERT_AREAS = [
+      "兵庫県 阪神", "兵庫県 播磨南東部", "兵庫県 淡路島", "京都府 北部（舞鶴・丹後）",
+      "福井県 嶺南（若狭）", "大阪府 大阪市・泉州", "徳島県 北部（鳴門）",
+      "北海道 宗谷地方", "北海道 上川・留萌地方", "北海道 石狩・空知・後志地方"
+    ];
+
+    const state = {
+      myPointIds: ["asamo", "hyogo", "ibi"],
+      activePointId: "hyogo",
+      dateStr: new Date().toISOString().slice(0, 10),
+      startView: "home",
+      alertArea: "未設定",
+      suctionEffect: true,
+      autoScale: true,
+      scrubHour: 12
+    };
+
+    let mapObj = null, radarObj = null, mapTileLayer = null;
+    let detailData = { tidePts: [], pressure: [], wind: [], dir: [], wave: [], tempC: null, currentKt: null };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) Object.assign(state, JSON.parse(raw));
+      } catch (_) {}
+    }
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function degToDir(deg) {
+      if (typeof deg !== "number") return "北";
+      const d = ["北","北北東","北東","東北東","東","東南東","南東","南南東","南","南南西","南西","西南西","西","西北西","北西","北北西"];
+      return d[Math.round(deg / 22.5) % 16];
+    }
+
+    function getMoon(dateStr) {
+      const targetMs = Date.parse(`${dateStr}T12:00:00Z`);
+      const refMs = Date.UTC(2000, 0, 6, 18, 14, 0);
+      const age = (((targetMs - refMs) / 86400000) % SYNODIC + SYNODIC) % SYNODIC;
+      let tide = "中潮";
+      if (age < 2 || (age > 13.5 && age < 16.5)) tide = "大潮";
+      else if (age < 6 || (age > 17 && age < 21)) tide = "中潮";
+      else if (age < 10 || age > 24) tide = "小潮";
+      else tide = "若潮";
+      return { age, tide, name: age < 2 ? "新月" : age < 9 ? "上弦" : age < 16.5 ? "満月" : "下弦" };
+    }
+
+    function calcBI(point, dateStr) {
+      const m = getMoon(dateStr);
+      const seed = dateStr.split("-").reduce((a, n) => a * 31 + Number(n), 7) + point.name.length * 13;
+      const base = m.tide === "大潮" ? 7.8 : m.tide === "中潮" ? 6.6 : 5.2;
+      const val = base + ((seed % 24) - 10) / 10;
+      return Math.max(2.0, Math.min(9.6, Number(val.toFixed(1))));
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`view-${tab}`).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      if (tab === "home") renderHome();
+      if (tab === "mypoints") renderEditMyPoints();
+      if (tab === "detail") renderDetail();
+      if (tab === "map") setTimeout(initMap, 50);
+      if (tab === "radar") setTimeout(initRadar, 50);
+      if (tab === "alerts") renderAlerts();
+      if (tab === "settings") renderSettings();
+    }
+
+    function renderHome() {
+      const wrap = document.getElementById("homeMyPoints");
+      const list = state.myPointIds.map(id => POINTS.find(p => p.id === id)).filter(Boolean);
+      wrap.innerHTML = list.map((p, i) => {
+        const bi = calcBI(p, state.dateStr);
+        const wIco = bi < 3.5 ? "☂" : "☁";
+        return `
+          <div class="point-row" data-open="${p.id}">
+            <span class="point-heart">♥</span>
+            <span class="point-name">${p.name}</span>
+            <span class="point-weather">${wIco}</span>
+            <span class="bi-badge"><span class="k">BI</span><span class="v">${bi.toFixed(1)}</span></span>
+            <span class="chev">＞</span>
+          </div>
+        `;
+      }).join("");
+      wrap.querySelectorAll("[data-open]").forEach(el => {
+        el.addEventListener("click", () => {
+          state.activePointId = el.dataset.open;
+          saveState();
+          switchTab("detail");
+        });
+      });
+    }
+
+    function renderEditMyPoints() {
+      const wrap = document.getElementById("editMyPoints");
+      wrap.innerHTML = state.myPointIds.map((id, i) => {
+        const p = POINTS.find(x => x.id === id);
+        if (!p) return "";
+        return `
+          <div class="edit-row">
+            <span style="font-size:18px;width:24px;text-align:center;">${i === 0 ? "⌚" : ""}</span>
+            <button class="arrow-btn" data-up="${i}" ${i === 0 ? "disabled" : ""}>▲</button>
+            <button class="arrow-btn" data-down="${i}" ${i === state.myPointIds.length - 1 ? "disabled" : ""}>▼</button>
+            <button class="del-btn" data-del="${i}">🗑</button>
+            <span class="point-name" data-open="${p.id}" style="cursor:pointer;">${p.name}</span>
+            <span class="chev">＞</span>
+          </div>
+        `;
+      }).join("");
+
+      wrap.querySelectorAll("[data-up]").forEach(b => b.onclick = () => {
+        const i = Number(b.dataset.up);
+        [state.myPointIds[i-1], state.myPointIds[i]] = [state.myPointIds[i], state.myPointIds[i-1]];
+        saveState(); renderEditMyPoints();
+      });
+      wrap.querySelectorAll("[data-down]").forEach(b => b.onclick = () => {
+        const i = Number(b.dataset.down);
+        [state.myPointIds[i], state.myPointIds[i+1]] = [state.myPointIds[i+1], state.myPointIds[i]];
+        saveState(); renderEditMyPoints();
+      });
+      wrap.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+        if (state.myPointIds.length <= 1) return;
+        state.myPointIds.splice(Number(b.dataset.del), 1);
+        saveState(); renderEditMyPoints();
+      });
+      wrap.querySelectorAll("[data-open]").forEach(b => b.onclick = () => {
+        state.activePointId = b.dataset.open;
+        saveState(); switchTab("detail");
+      });
+    }
+
+    function openPointModal() {
+      const m = document.getElementById("pointModal");
+      document.getElementById("modalPointList").innerHTML = POINTS.map(p => `
+        <div class="point-row" data-pick="${p.id}">
+          <span class="point-name">${p.pref} / ${p.name}</span>
+          <span class="sub">${state.myPointIds.includes(p.id) ? "登録済" : "開く"}</span>
+        </div>
+      `).join("");
+      document.querySelectorAll("[data-pick]").forEach(el => {
+        el.onclick = () => {
+          const id = el.dataset.pick;
+          if (!state.myPointIds.includes(id)) state.myPointIds.push(id);
+          state.activePointId = id;
+          saveState();
+          m.classList.remove("open");
+          switchTab("detail");
+        };
+      });
+      m.classList.add("open");
+    }
+
+    async function fetchDetail(point, dateStr) {
+      const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${point.lat}&longitude=${point.lon}&hourly=wind_speed_10m,wind_direction_10m,surface_pressure&wind_speed_unit=ms&timezone=Asia%2FTokyo&start_date=${dateStr}&end_date=${dateStr}`;
+      const mUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${point.lat}&longitude=${point.lon}&hourly=sea_level_height_msl,wave_height&current=sea_surface_temperature,ocean_current_velocity,ocean_current_direction&timezone=Asia%2FTokyo&start_date=${dateStr}&end_date=${dateStr}`;
+      try {
+        const [wr, mr] = await Promise.all([fetch(wUrl), fetch(mUrl)]);
+        const wj = wr.ok ? await wr.json() : null;
+        const mj = mr.ok ? await mr.json() : null;
+
+        const pres = (wj?.hourly?.surface_pressure || []).slice(0, 24).map(v => typeof v === "number" ? v : 1013);
+        const wind = (wj?.hourly?.wind_speed_10m || []).slice(0, 24).map(v => typeof v === "number" ? v : 3.5);
+        const dir = (wj?.hourly?.wind_direction_10m || []).slice(0, 24).map(v => degToDir(v));
+        const wave = (mj?.hourly?.wave_height || []).slice(0, 24).map(v => typeof v === "number" ? v : 0.3);
+
+        const slRaw = (mj?.hourly?.sea_level_height_msl || []).slice(0, 24);
+        const numeric = slRaw.filter(v => typeof v === "number");
+        let tidePts = [];
+        if (numeric.length >= 12) {
+          const minM = Math.min(...numeric);
+          tidePts = slRaw.map((v, h) => {
+            const rawCm = Math.round(((typeof v === "number" ? v : minM) - minM) * 100 + 40);
+            const pCorr = state.suctionEffect && pres[h] ? Math.round(1013.25 - pres[h]) : 0;
+            return { h, cm: rawCm + pCorr };
+          });
+        } else {
+          const seed = dateStr.split("-").reduce((a, n) => a * 31 + Number(n), 7) % 360;
+          for (let h = 0; h < 24; h++) {
+            const rawCm = Math.round(100 + 55 * Math.sin(((h * 30 + seed) * Math.PI) / 180));
+            const pCorr = state.suctionEffect && pres[h] ? Math.round(1013.25 - pres[h]) : 0;
+            tidePts.push({ h, cm: rawCm + pCorr });
+          }
+        }
+        tidePts.push({ h: 24, cm: tidePts[tidePts.length - 1].cm });
+
+        detailData = {
+          tidePts,
+          pressure: pres.length === 24 ? pres : new Array(24).fill(1016),
+          wind: wind.length === 24 ? wind : new Array(24).fill(3.5),
+          dir: dir.length === 24 ? dir : new Array(24).fill("北"),
+          wave: wave.length === 24 ? wave : new Array(24).fill(0.3),
+          tempC: typeof mj?.current?.sea_surface_temperature === "number" ? mj.current.sea_surface_temperature : point.temp,
+          currentKt: typeof mj?.current?.ocean_current_velocity === "number" ? mj.current.ocean_current_velocity * 0.539957 : point.cur
+        };
+      } catch (_) {
+        detailData = {
+          tidePts: Array.from({ length: 25 }, (_, h) => ({ h, cm: Math.round(100 + 50 * Math.sin(h * 0.52)) })),
+          pressure: new Array(24).fill(1016),
+          wind: new Array(24).fill(3.5),
+          dir: new Array(24).fill("北"),
+          wave: new Array(24).fill(0.3),
+          tempC: point.temp,
+          currentKt: point.cur
+        };
+      }
+    }
+
+    function renderDetailCharts() {
+      const pts = detailData.tidePts;
+      const svg = document.getElementById("detailTideSvg");
+      const w = 480, h = 195, pL = 38, pR = 14, pT = 20, pB = 26;
+      const minCm = state.autoScale ? Math.min(...pts.map(p => p.cm)) : 0;
+      const maxCm = state.autoScale ? Math.max(...pts.map(p => p.cm)) : 200;
+      const span = Math.max(20, maxCm - minCm);
+      const tx = hr => pL + (hr / 24) * (w - pL - pR);
+      const ty = cm => h - pB - ((cm - minCm) / span) * (h - pT - pB);
+      const d = pts.map((p, i) => `${i ? "L" : "M"}${tx(p.h).toFixed(1)},${ty(p.cm).toFixed(1)}`).join(" ");
+      svg.innerHTML = `
+        <rect x="${tx(5)}" y="${pT}" width="${tx(7.5)-tx(5)}" height="${h-pT-pB}" fill="rgba(250,204,21,0.14)"/>
+        <rect x="${tx(16.5)}" y="${pT}" width="${tx(19)-tx(16.5)}" height="${h-pT-pB}" fill="rgba(250,204,21,0.14)"/>
+        <path d="${d} L${tx(24)},${h-pB} L${tx(0)},${h-pB} Z" fill="rgba(56,189,248,0.18)"/>
+        <path d="${d}" fill="none" stroke="#38bdf8" stroke-width="3"/>
+        <text x="${tx(0)}" y="${h-8}" fill="#94a3b8" font-size="11">0:00</text>
+        <text x="${tx(6)}" y="${h-8}" fill="#94a3b8" font-size="11" text-anchor="middle">6:00</text>
+        <text x="${tx(12)}" y="${h-8}" fill="#94a3b8" font-size="11" text-anchor="middle">12:00</text>
+        <text x="${tx(18)}" y="${h-8}" fill="#94a3b8" font-size="11" text-anchor="middle">18:00</text>
+        <text x="${tx(24)}" y="${h-8}" fill="#94a3b8" font-size="11" text-anchor="end">24:00</text>
+        <text x="${pL-6}" y="${pT+8}" fill="#94a3b8" font-size="10" text-anchor="end">${maxCm}</text>
+        <text x="${pL-6}" y="${h-pB}" fill="#94a3b8" font-size="10" text-anchor="end">${minCm}</text>
+        <line id="dCurLine" x1="${tx(state.scrubHour)}" y1="${pT}" x2="${tx(state.scrubHour)}" y2="${h-pB}" stroke="#fff" stroke-dasharray="4 4"/>
+        <circle id="dCurDot" cx="${tx(state.scrubHour)}" cy="${ty(pts[Math.round(state.scrubHour)].cm)}" r="5.5" fill="#34d399" stroke="#000" stroke-width="1.5"/>
+      `;
+
+      // Extremes strip
+      const ex = [];
+      for (let i = 1; i < pts.length - 1; i++) {
+        if (pts[i].cm >= pts[i-1].cm && pts[i].cm >= pts[i+1].cm) ex.push({ type: "満潮", h: pts[i].h, cm: pts[i].cm });
+        else if (pts[i].cm <= pts[i-1].cm && pts[i].cm <= pts[i+1].cm) ex.push({ type: "干潮", h: pts[i].h, cm: pts[i].cm });
+      }
+      document.getElementById("detailExtStrip").innerHTML = ex.slice(0, 4).map(e =>
+        `<button class="ext-pill" data-h="${e.h}">${e.type} <strong>${String(e.h).padStart(2,"0")}:00</strong> ${e.cm}cm</button>`
+      ).join("");
+      document.querySelectorAll("#detailExtStrip [data-h]").forEach(b => b.onclick = () => updateDetailScrub(Number(b.dataset.h)));
+
+      // Pressure chart
+      const ps = detailData.pressure;
+      const pSvg = document.getElementById("pressureSvg");
+      const pMin = Math.floor(Math.min(...ps) - 2);
+      const pMax = Math.ceil(Math.max(...ps) + 2);
+      const pSpan = Math.max(4, pMax - pMin);
+      const py = v => 140 - ((v - pMin) / pSpan) * 115;
+      const px = i => 36 + (i / 23) * (480 - 48);
+      const pPath = ps.map((v, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(" ");
+      pSvg.innerHTML = `
+        <path d="${pPath}" fill="none" stroke="#f8fafc" stroke-width="2.5"/>
+        ${ps.filter((_, i) => i % 3 === 0).map((v, idx) => `<circle cx="${px(idx*3)}" cy="${py(v)}" r="3.2" fill="#fff"/>`).join("")}
+        <text x="30" y="28" fill="#cbd5e1" font-size="11" text-anchor="end">${pMax}</text>
+        <text x="30" y="142" fill="#cbd5e1" font-size="11" text-anchor="end">${pMin}</text>
+        <text x="${px(0)}" y="158" fill="#cbd5e1" font-size="10">0</text>
+        <text x="${px(6)}" y="158" fill="#cbd5e1" font-size="10" text-anchor="middle">6</text>
+        <text x="${px(12)}" y="158" fill="#cbd5e1" font-size="10" text-anchor="middle">12</text>
+        <text x="${px(18)}" y="158" fill="#cbd5e1" font-size="10" text-anchor="middle">18</text>
+        <text x="${px(23)}" y="158" fill="#cbd5e1" font-size="10" text-anchor="end">23</text>
+      `;
+      document.getElementById("pressureNow").textContent = (ps[Math.round(state.scrubHour) % 24] || 1013).toFixed(1);
+      updateDetailScrub(state.scrubHour);
+    }
+
+    function updateDetailScrub(hr) {
+      state.scrubHour = Math.max(0, Math.min(24, hr));
+      const idx = Math.min(23, Math.round(state.scrubHour));
+      const cm = detailData.tidePts[idx]?.cm ?? 100;
+      const nextCm = detailData.tidePts[Math.min(24, idx + 1)]?.cm ?? cm;
+      const pres = detailData.pressure[idx] ?? 1013;
+      document.getElementById("ttTime").textContent = `${String(Math.floor(state.scrubHour)).padStart(2,"0")}:${String(Math.round((state.scrubHour % 1) * 60)).padStart(2,"0")}`;
+      document.getElementById("ttDir").textContent = nextCm > cm ? "上げ" : nextCm < cm ? "下げ" : "止まり";
+      document.getElementById("ttCm").textContent = `${cm} cm`;
+      document.getElementById("ttPres").textContent = `${pres.toFixed(1)} hPa`;
+      document.getElementById("pressureNow").textContent = pres.toFixed(1);
+
+      const svg = document.getElementById("detailTideSvg");
+      const pts = detailData.tidePts;
+      const minCm = state.autoScale ? Math.min(...pts.map(p => p.cm)) : 0;
+      const maxCm = state.autoScale ? Math.max(...pts.map(p => p.cm)) : 200;
+      const x = 38 + (state.scrubHour / 24) * (480 - 52);
+      const y = 195 - 26 - ((cm - minCm) / Math.max(20, maxCm - minCm)) * (195 - 46);
+      const cl = svg.querySelector("#dCurLine"), cd = svg.querySelector("#dCurDot");
+      if (cl && cd) {
+        cl.setAttribute("x1", x); cl.setAttribute("x2", x);
+        cd.setAttribute("cx", x); cd.setAttribute("cy", y);
+      }
+    }
+
+    async function renderDetail() {
+      const p = POINTS.find(x => x.id === state.activePointId) || POINTS[0];
+      const moon = getMoon(state.dateStr);
+      const d = new Date(state.dateStr + "T00:00:00");
+      document.getElementById("detailTitle").textContent = p.name;
+      document.getElementById("detailDatePill").textContent = `${d.getMonth()+1}月${d.getDate()}日`;
+      document.getElementById("detailDateInput").value = state.dateStr;
+      document.getElementById("detailTideType").textContent = moon.tide;
+      document.getElementById("btnFavToggle").textContent = state.myPointIds.includes(p.id) ? "♥" : "♡";
+
+      await fetchDetail(p, state.dateStr);
+
+      const cols = [0,3,6,9,12,15,18,21];
+      document.getElementById("hourlyTable").innerHTML = `
+        <tr><th>時刻</th>${cols.map(c => `<td>${c}時</td>`).join("")}</tr>
+        <tr><th>風向</th>${cols.map(c => `<td>${detailData.dir[c] || "北"}</td>`).join("")}</tr>
+        <tr><th>風速</th>${cols.map(c => `<td>${(detailData.wind[c] || 3).toFixed(1)}</td>`).join("")}</tr>
+        <tr><th>波高</th>${cols.map(c => `<td>${(detailData.wave[c] || 0.3).toFixed(1)}m</td>`).join("")}</tr>
+      `;
+      document.getElementById("detailTempBadge").textContent = `🌡 水温 ${detailData.tempC.toFixed(1)}℃`;
+      document.getElementById("detailCurrentTxt").textContent = `海流 ${detailData.currentKt.toFixed(1)}kt`;
+
+      document.getElementById("detailMoonAge").textContent = moon.age.toFixed(1);
+      document.getElementById("detailMoonName").textContent = moon.name;
+      document.getElementById("detailMoonMeta").textContent = `潮回り: ${moon.tide}`;
+
+      const fcHtml = Array.from({ length: 4 }, (_, i) => {
+        const dt = new Date(d.getTime() + i * 86400000);
+        const ds = dt.toISOString().slice(0, 10);
+        const bi = calcBI(p, ds);
+        const m = getMoon(ds);
+        return `
+          <div class="fc-card ${i === 0 ? "active" : ""}" data-ds="${ds}">
+            <div>${dt.getDate()}日</div>
+            <div style="color:var(--muted);">${m.tide}</div>
+            <div style="margin-top:4px;"><span class="bi-badge"><span class="k">BI</span><span class="v">${bi.toFixed(1)}</span></span></div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("forecast4").innerHTML = fcHtml;
+      document.querySelectorAll("#forecast4 [data-ds]").forEach(c => c.onclick = () => {
+        state.dateStr = c.dataset.ds; saveState(); renderDetail();
+      });
+
+      renderDetailCharts();
+    }
+
+    function initMap() {
+      if (!mapObj) {
+        mapObj = L.map("mapContainer").setView([34.656, 135.178], 10);
+        mapTileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OSM" }).addTo(mapObj);
+        POINTS.forEach(p => {
+          L.marker([p.lat, p.lon]).addTo(mapObj).on("click", () => {
+            state.activePointId = p.id;
+            document.getElementById("mapSelectedName").textContent = p.name;
+          });
+        });
+      }
+      mapObj.invalidateSize();
+      const cur = POINTS.find(p => p.id === state.activePointId) || POINTS[0];
+      document.getElementById("mapSelectedName").textContent = cur.name;
+    }
+
+    function initRadar() {
+      if (!radarObj) {
+        radarObj = L.map("radarContainer").setView([34.68, 135.19], 9);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OSM" }).addTo(radarObj);
+      }
+      radarObj.invalidateSize();
+    }
+
+    function renderAlerts() {
+      document.getElementById("alertAreasList").innerHTML = ALERT_AREAS.map(a => `
+        <div class="point-row" data-alert="${a}">
+          <span class="point-name">${a}</span>
+          <span class="sub">${state.alertArea === a ? "選択中" : ""}</span>
+        </div>
+      `).join("");
+      document.querySelectorAll("[data-alert]").forEach(el => el.onclick = () => {
+        state.alertArea = el.dataset.alert;
+        saveState();
+        switchTab("settings");
+      });
+    }
+
+    function renderSettings() {
+      document.getElementById("svHome").checked = state.startView === "home";
+      document.getElementById("svDetail").checked = state.startView === "detail";
+      document.getElementById("settingAlertArea").textContent = state.alertArea;
+      document.getElementById("tgSuction").checked = state.suctionEffect;
+      document.getElementById("tgAutoScale").checked = state.autoScale;
+    }
+
+    function initEvents() {
+      document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+      document.querySelectorAll("[data-jump-tab]").forEach(b => b.onclick = () => switchTab(b.dataset.jumpTab));
+      document.getElementById("btnPrefSearch").onclick = openPointModal;
+      document.getElementById("btnAddPoint").onclick = openPointModal;
+      document.getElementById("btnCloseModal").onclick = () => document.getElementById("pointModal").classList.remove("open");
+      document.getElementById("btnGpsSearch").onclick = () => {
+        if (!navigator.geolocation) return openPointModal();
+        navigator.geolocation.getCurrentPosition(pos => {
+          const { latitude: lat, longitude: lon } = pos.coords;
+          const nearest = POINTS.slice().sort((a, b) => Math.hypot(a.lat-lat, a.lon-lon) - Math.hypot(b.lat-lat, b.lon-lon))[0];
+          state.activePointId = nearest.id;
+          saveState(); switchTab("detail");
+        }, openPointModal);
+      };
+      document.getElementById("btnBackHome").onclick = () => switchTab("home");
+      document.getElementById("btnFavToggle").onclick = () => {
+        const id = state.activePointId;
+        if (state.myPointIds.includes(id)) {
+          if (state.myPointIds.length > 1) state.myPointIds = state.myPointIds.filter(x => x !== id);
+        } else state.myPointIds.push(id);
+        saveState();
+        document.getElementById("btnFavToggle").textContent = state.myPointIds.includes(id) ? "♥" : "♡";
+      };
+      document.getElementById("btnPrevDay").onclick = () => {
+        const dt = new Date(state.dateStr + "T00:00:00"); dt.setDate(dt.getDate() - 1);
+        state.dateStr = dt.toISOString().slice(0, 10); saveState(); renderDetail();
+      };
+      document.getElementById("btnNextDay").onclick = () => {
+        const dt = new Date(state.dateStr + "T00:00:00"); dt.setDate(dt.getDate() + 1);
+        state.dateStr = dt.toISOString().slice(0, 10); saveState(); renderDetail();
+      };
+      document.getElementById("detailDateInput").onchange = e => {
+        if (e.target.value) { state.dateStr = e.target.value; saveState(); renderDetail(); }
+      };
+
+      const svg = document.getElementById("detailTideSvg");
+      let drag = false;
+      const hrFrom = e => {
+        const r = svg.getBoundingClientRect();
+        return Math.max(0, Math.min(24, ((e.clientX - r.left - (38/480)*r.width) / ((428/480)*r.width)) * 24));
+      };
+      svg.addEventListener("pointerdown", e => { drag = true; svg.setPointerCapture(e.pointerId); updateDetailScrub(hrFrom(e)); });
+      svg.addEventListener("pointermove", e => { if (drag) updateDetailScrub(hrFrom(e)); });
+      svg.addEventListener("pointerup", () => drag = false);
+
+      document.getElementById("btnOpenMapPoint").onclick = () => switchTab("detail");
+      document.getElementById("btnMapNormal").onclick = () => {
+        if (mapTileLayer && mapObj) { mapObj.removeLayer(mapTileLayer); mapTileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(mapObj); }
+      };
+      document.getElementById("btnMapSat").onclick = () => {
+        if (mapTileLayer && mapObj) { mapObj.removeLayer(mapTileLayer); mapTileLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}").addTo(mapObj); }
+      };
+
+      document.querySelectorAll("#radarSteps .radar-pill").forEach(b => b.onclick = () => {
+        document.querySelectorAll("#radarSteps .radar-pill").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        const step = Number(b.dataset.step);
+        document.getElementById("radarTimeLabel").textContent = step === 0 ? "現在" : `${step * 10}分後`;
+      });
+
+      document.getElementById("btnGotoAlerts").onclick = () => switchTab("alerts");
+      document.getElementById("svHome").onchange = () => { state.startView = "home"; saveState(); };
+      document.getElementById("svDetail").onchange = () => { state.startView = "detail"; saveState(); };
+      document.getElementById("tgSuction").onchange = e => { state.suctionEffect = e.target.checked; saveState(); };
+      document.getElementById("tgAutoScale").onchange = e => { state.autoScale = e.target.checked; saveState(); };
+    }
+
+    loadState();
+    initEvents();
+    switchTab(state.startView === "detail" ? "detail" : "home");
+  </script>
+</body>
+</html>
