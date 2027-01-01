@@ -1392,6 +1392,48 @@
       return String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    // 気象庁JSONでは「発表なし」の地域は code 自体が無く status が
+    // 「発表警報・注意報はなし」になる。コードがあり、解除・発表なし以外
+    // （発表／継続／警報から注意報 など）のものだけを発表中として数える。
+    function isActiveWarning(w) {
+      return !!(w && w.code && w.status !== "解除" && w.status !== "発表警報・注意報はなし");
+    }
+    function aggregateWarnings(j) {
+      const byCode = {};
+      // 市町村単位（areaTypes[1]）を種類ごとにまとめる
+      (j?.areaTypes?.[1]?.areas || []).forEach(area => {
+        (area.warnings || []).forEach(w => {
+          if (!isActiveWarning(w)) return;
+          const e = byCode[w.code] || (byCode[w.code] = { code: w.code, count: 0, areaCodes: [] });
+          e.count += 1;
+          if (area.code) e.areaCodes.push(area.code);
+        });
+      });
+      return Object.values(byCode).sort((a, b) => a.code.localeCompare(b.code));
+    }
+    function warningName(code) {
+      return JMA_WARNING_NAMES[code] || `警報・注意報（コード${code}）`;
+    }
+    // 市町村コード→名称（気象庁の地域定義。取得できなければ件数のみ表示）
+    let jmaAreaNames = null;
+    async function fetchJmaAreaNames() {
+      if (jmaAreaNames) return jmaAreaNames;
+      try {
+        const res = await fetch("https://www.jma.go.jp/bosai/common/const/area.json");
+        if (!res.ok) return {};
+        const j = await res.json();
+        jmaAreaNames = {};
+        Object.entries(j.class20s || {}).forEach(([code, v]) => { if (v?.name) jmaAreaNames[code] = v.name; });
+        return jmaAreaNames;
+      } catch (_) { return {}; }
+    }
+    function fmtReportDatetime(iso) {
+      const dt = iso ? new Date(iso) : null;
+      if (!dt || isNaN(dt)) return "";
+      // 発表は数か月前のこともあるため年まで表示する
+      return `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日 ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")} 発表`;
+    }
+
     // 警報タブは常に「設定エリアの警報・注意報」を表示する。エリア選択は明示操作時のみ開く
     async function renderAlerts() {
       const list = document.getElementById("alertAreasList");
@@ -1419,26 +1461,30 @@
       }
       content.innerHTML = `<div class="info-box">${escapeHtml(state.alertArea)} の警報・注意報を取得中…</div>`;
       try {
-        const res = await fetch(`https://www.jma.go.jp/bosai/warning/data/warning/${code}.json`);
+        const [res, areaNames] = await Promise.all([
+          fetch(`https://www.jma.go.jp/bosai/warning/data/warning/${code}.json`),
+          fetchJmaAreaNames()
+        ]);
         if (!res.ok) throw new Error(String(res.status));
         const j = await res.json();
-        // 市町村単位（areaTypes[1]）を集計し、解除以外を種類ごとにまとめる
-        const counts = {};
-        (j.areaTypes?.[1]?.areas || []).forEach(area => {
-          (area.warnings || []).forEach(w => {
-            if (w.status && w.status !== "解除") counts[w.code] = (counts[w.code] || 0) + 1;
-          });
-        });
-        const active = Object.entries(counts).sort((a, b) => a[0].localeCompare(b[0]));
-        const dt = j.reportDatetime ? new Date(j.reportDatetime) : null;
-        const dtTxt = dt ? `${dt.getMonth() + 1}月${dt.getDate()}日 ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")} 発表` : "";
+        const active = aggregateWarnings(j);
+        const dtTxt = fmtReportDatetime(j.reportDatetime);
+        const now = new Date();
+        const fetchedTxt = `${now.getMonth() + 1}月${now.getDate()}日 ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")} 取得`;
+        const areaTxt = e => {
+          const names = e.areaCodes.map(c => areaNames[c]).filter(Boolean);
+          if (!names.length) return `${e.count}地域`;
+          const shown = names.slice(0, 6).join("、");
+          return names.length > 6 ? `${shown} ほか${names.length - 6}地域（計${e.count}地域）` : shown;
+        };
         content.innerHTML = `
           <div style="font-weight:800;font-size:15px;margin-bottom:4px;">${escapeHtml(state.alertArea)}</div>
-          <div class="sub" style="margin-bottom:10px;">${escapeHtml(j.publishingOffice || "気象庁")} ${dtTxt}</div>
-          ${j.headlineText ? `<div class="info-box" style="margin-bottom:10px;">${escapeHtml(j.headlineText)}</div>` : ""}
+          <div class="sub" style="margin-bottom:10px;">${escapeHtml(j.publishingOffice || "気象庁")}${dtTxt ? ` ${dtTxt}` : ""}（${fetchedTxt}）</div>
           ${active.length
-            ? active.map(([c, n]) => `<div class="point-row"><span class="point-name">⚠ ${escapeHtml(JMA_WARNING_NAMES[c] || `警報・注意報（コード${c}）`)}</span><span class="sub">${n}地域</span></div>`).join("")
-            : `<div class="info-box">現在、警報・注意報は発表されていません。</div>`}
+            ? `${j.headlineText ? `<div class="info-box" style="margin-bottom:10px;">${escapeHtml(j.headlineText)}</div>` : ""}
+              ${active.map(e => `<div class="point-row"><span class="point-name">⚠ ${escapeHtml(warningName(e.code))}</span><span class="sub">${escapeHtml(areaTxt(e))}</span></div>`).join("")}`
+            : `<div class="info-box">発表中の警報・注意報はありません。</div>
+              <div class="sub" style="margin-top:8px;">※上記の発表日時は気象庁の最新発表（解除など）の時刻です。</div>`}
           <div class="sub" style="margin-top:10px;">出典：気象庁。最新の公式情報は <a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener" style="color:#7dd3fc;">気象庁の警報・注意報ページ</a> でご確認ください。</div>`;
       } catch (_) {
         content.innerHTML = `
