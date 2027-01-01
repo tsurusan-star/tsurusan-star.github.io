@@ -636,15 +636,15 @@
           <span class="bi-tag">BI</span>
           <div style="display:flex;align-items:center;gap:6px;">
             <button class="btn-sm" id="btnBackHome" type="button">＜</button>
-            <strong style="font-size:17px;" id="detailTitle">深江浜</strong>
+            <strong style="font-size:17px;" id="detailTitle">--</strong>
             <button class="btn-sm" id="btnFavToggle" type="button">♡</button>
           </div>
           <span style="width:28px;"></span>
         </div>
         <div class="detail-date-bar">
           <button class="btn-sm" id="btnPrevDay" type="button">◀</button>
-          <span class="date-pill" id="detailDatePill">12月20日</span>
-          <span class="tide-pill" id="detailTideType">中潮</span>
+          <span class="date-pill" id="detailDatePill">--月--日</span>
+          <span class="tide-pill" id="detailTideType">--</span>
           <button class="btn-sm" id="btnNextDay" type="button">▶</button>
           <input id="detailDateInput" type="date" style="background:var(--surface-2);color:#fff;border:1px solid var(--border);border-radius:6px;padding:4px 6px;font-size:12px;" />
         </div>
@@ -655,8 +655,8 @@
       </div>
 
       <div class="temp-pill-row">
-        <span class="temp-badge" id="detailTempBadge">🌡 水温 16.5℃</span>
-        <span class="sub" id="detailCurrentTxt">海流 0.7kt</span>
+        <span class="temp-badge" id="detailTempBadge">🌡 水温 --℃</span>
+        <span class="sub" id="detailCurrentTxt">海流 --kt</span>
       </div>
 
       <div class="quick-radar-row">
@@ -667,7 +667,7 @@
 
       <div class="tide-box">
         <div class="tt" id="tideTt">
-          <div><strong id="ttTime">12:00</strong> <span id="ttDir">下げ</span></div>
+          <div><strong id="ttTime">--:--</strong> <span id="ttDir">取得中</span></div>
           <div>潮位 <strong id="ttCm">-- cm</strong></div>
           <div>気圧 <strong id="ttPres">---- hPa</strong></div>
         </div>
@@ -679,7 +679,7 @@
         <span>気圧 ▲</span>
         <span style="font-size:11px;font-weight:600;opacity:0.9;">吸い上げ効果連動</span>
       </div>
-      <div class="pressure-now-box"><span id="pressureNow">1019.0</span> hPa</div>
+      <div class="pressure-now-box"><span id="pressureNow">----.-</span> hPa</div>
       <div style="padding:8px 10px 4px;background:#070e1d;">
         <svg class="pressure-chart" id="pressureSvg" viewBox="0 0 480 165"></svg>
       </div>
@@ -687,9 +687,9 @@
       <div class="moon-bi-row">
         <div class="moon-box">
           <div>月齢</div>
-          <div class="age" id="detailMoonAge">11.1</div>
-          <div id="detailMoonName">中潮月</div>
-          <div style="color:#cbd5e1;margin-top:2px;" id="detailMoonMeta">潮回り: 中潮</div>
+          <div class="age" id="detailMoonAge">--.-</div>
+          <div id="detailMoonName">--</div>
+          <div style="color:#cbd5e1;margin-top:2px;" id="detailMoonMeta">潮回り: --</div>
         </div>
         <div class="forecast-4" id="forecast4"></div>
       </div>
@@ -706,7 +706,7 @@
       </div>
       <div id="mapContainer" class="map-container"></div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#09101d;border-top:1px solid var(--border);">
-        <div style="font-size:14px;font-weight:800;" id="mapSelectedName">兵庫突堤</div>
+        <div style="font-size:14px;font-weight:800;" id="mapSelectedName">--</div>
         <button class="btn-yellow" id="btnOpenMapPoint" type="button">このポイントを見る ▶</button>
       </div>
     </section>
@@ -746,9 +746,11 @@
     <!-- 警報・災害 -->
     <section id="view-alerts" class="view">
       <div class="topbar">
-        <span class="topbar-title">警報・災害情報のエリアを選択</span>
+        <span class="topbar-title">警報・災害情報</span>
+        <button class="btn-sm" id="btnChangeAlertArea" type="button">エリアを変更</button>
       </div>
-      <div id="alertAreasList"></div>
+      <div id="alertContent" style="padding:12px;"></div>
+      <div id="alertAreasList" style="display:none;"></div>
     </section>
 
     <!-- 設定 -->
@@ -846,21 +848,52 @@
       "福井県 嶺南（若狭）", "大阪府 大阪市・泉州", "徳島県 北部（鳴門）", "香川県 東部",
       "北海道 宗谷地方", "北海道 上川・留萌地方", "北海道 石狩・空知・後志地方"
     ];
+    // 気象庁 警報・注意報JSONの官署コード（府県予報区単位で取得する）
+    const ALERT_AREA_CODES = {
+      "兵庫県 阪神": "280000", "兵庫県 播磨南東部": "280000", "兵庫県 淡路島": "280000",
+      "京都府 北部（舞鶴・丹後）": "260000", "福井県 嶺南（若狭）": "180000",
+      "大阪府 大阪市・泉州": "270000", "徳島県 北部（鳴門）": "360000", "香川県 東部": "370000",
+      "北海道 宗谷地方": "011000", "北海道 上川・留萌地方": "012000", "北海道 石狩・空知・後志地方": "016000"
+    };
+    const JMA_WARNING_NAMES = {
+      "02": "暴風雪警報", "03": "大雨警報", "04": "洪水警報", "05": "暴風警報", "06": "大雪警報",
+      "07": "波浪警報", "08": "高潮警報", "10": "大雨注意報", "12": "大雪注意報", "13": "風雪注意報",
+      "14": "雷注意報", "15": "強風注意報", "16": "波浪注意報", "17": "融雪注意報", "18": "洪水注意報",
+      "19": "高潮注意報", "20": "濃霧注意報", "21": "乾燥注意報", "22": "なだれ注意報", "23": "低温注意報",
+      "24": "霜注意報", "25": "着氷注意報", "26": "着雪注意報", "32": "暴風雪特別警報", "33": "大雨特別警報",
+      "35": "暴風特別警報", "36": "大雪特別警報", "37": "波浪特別警報", "38": "高潮特別警報"
+    };
+
+    // ローカル日付（toISOStringはUTCのため日本時間の午前中に前日になる）
+    function fmtDateLocal(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function todayStr() { return fmtDateLocal(new Date()); }
+    function addDaysStr(dateStr, days) {
+      const d = new Date(dateStr + "T00:00:00");
+      d.setDate(d.getDate() + days);
+      return fmtDateLocal(d);
+    }
+    function nowHourFloat() {
+      const n = new Date();
+      return n.getHours() + n.getMinutes() / 60;
+    }
 
     const state = {
       myPointIds: ["asamo", "hyogo", "ibi"],
       activePointId: "fukae",
-      dateStr: new Date().toISOString().slice(0, 10),
+      dateStr: todayStr(),
       startView: "home",
       alertArea: "未設定",
       suctionEffect: true,
       autoScale: true,
-      scrubHour: 12,
+      scrubHour: nowHourFloat(),
       selectedPref: "ALL",
       radarMode: "rain"
     };
 
-    let mapObj = null, radarObj = null, mapTileLayer = null, radarTileLayer = null, radarHost = "";
+    let mapObj = null, radarObj = null, mapTileLayer = null, radarTileLayer = null, radarFrames = null;
+    let alertPickerOpen = false;
     let windLayerGroup = null;
     const liveBiMap = {};
     let detailData = { tidePts: [], pressure: [], wind: [], dir: [], wave: [], tempC: null, currentKt: null };
@@ -1060,7 +1093,7 @@
         const pres = (wj?.hourly?.surface_pressure || []).slice(0, 24).map(v => typeof v === "number" ? v : 1013);
         const wind = (wj?.hourly?.wind_speed_10m || []).slice(0, 24).map(v => typeof v === "number" ? v : 3.5);
         const dir = (wj?.hourly?.wind_direction_10m || []).slice(0, 24).map(v => degToDir(v));
-        const wave = (mj?.hourly?.wave_height || []).slice(0, 24).map(v => typeof v === "number" ? v : 0.3);
+        const wave = (mj?.hourly?.wave_height || []).slice(0, 24).map(v => typeof v === "number" ? v : null);
 
         const slRaw = (mj?.hourly?.sea_level_height_msl || []).slice(0, 24);
         const numeric = slRaw.filter(v => typeof v === "number");
@@ -1087,25 +1120,25 @@
           pressure: pres.length === 24 ? pres : new Array(24).fill(1016),
           wind: wind.length === 24 ? wind : new Array(24).fill(3.5),
           dir: dir.length === 24 ? dir : new Array(24).fill("北"),
-          wave: wave.length === 24 ? wave : new Array(24).fill(0.3),
-          tempC: typeof mj?.current?.sea_surface_temperature === "number" ? mj.current.sea_surface_temperature : point.temp,
-          currentKt: typeof mj?.current?.ocean_current_velocity === "number" ? mj.current.ocean_current_velocity * 0.539957 : point.cur
+          wave: wave.length === 24 ? wave : new Array(24).fill(null),
+          tempC: typeof mj?.current?.sea_surface_temperature === "number" ? mj.current.sea_surface_temperature : null,
+          currentKt: typeof mj?.current?.ocean_current_velocity === "number" ? mj.current.ocean_current_velocity * 0.539957 : null
         };
       } catch (_) {
-        detailData = {
-          tidePts: Array.from({ length: 25 }, (_, h) => ({ h, cm: Math.round(100 + 50 * Math.sin(h * 0.52)) })),
-          pressure: new Array(24).fill(1016),
-          wind: new Array(24).fill(3.5),
-          dir: new Array(24).fill("北"),
-          wave: new Array(24).fill(0.3),
-          tempC: point.temp,
-          currentKt: point.cur
-        };
+        // 取得失敗時にそれらしい数値を捏造しない（画面側で「取得できませんでした」と表示）
+        detailData = { tidePts: [], pressure: [], wind: [], dir: [], wave: [], tempC: null, currentKt: null };
       }
     }
 
     function renderDetailCharts() {
       const pts = detailData.tidePts;
+      if (!pts.length) {
+        document.getElementById("detailTideSvg").innerHTML = "";
+        document.getElementById("pressureSvg").innerHTML = "";
+        document.getElementById("detailExtStrip").innerHTML = "";
+        updateDetailScrub(state.scrubHour);
+        return;
+      }
       const svg = document.getElementById("detailTideSvg");
       const w = 480, h = 190, pL = 38, pR = 14, pT = 18, pB = 26;
       const minCm = state.autoScale ? Math.min(...pts.map(p => p.cm)) : 0;
@@ -1167,10 +1200,18 @@
     function updateDetailScrub(hr) {
       state.scrubHour = Math.max(0, Math.min(24, hr));
       const idx = Math.min(23, Math.round(state.scrubHour));
-      const cm = detailData.tidePts[idx]?.cm ?? 100;
+      const cm = detailData.tidePts[idx]?.cm;
       const nextCm = detailData.tidePts[Math.min(24, idx + 1)]?.cm ?? cm;
-      const pres = detailData.pressure[idx] ?? 1013;
-      document.getElementById("ttTime").textContent = `${String(Math.floor(state.scrubHour)).padStart(2,"0")}:${String(Math.round((state.scrubHour % 1) * 60)).padStart(2,"0")}`;
+      const pres = detailData.pressure[idx];
+      const totalMin = Math.round(state.scrubHour * 60);
+      document.getElementById("ttTime").textContent = `${String(Math.floor(totalMin / 60)).padStart(2,"0")}:${String(totalMin % 60).padStart(2,"0")}`;
+      if (typeof cm !== "number" || typeof pres !== "number") {
+        document.getElementById("ttDir").textContent = "取得中";
+        document.getElementById("ttCm").textContent = "-- cm";
+        document.getElementById("ttPres").textContent = "---- hPa";
+        document.getElementById("pressureNow").textContent = "----.-";
+        return;
+      }
       document.getElementById("ttDir").textContent = nextCm > cm ? "上げ" : nextCm < cm ? "下げ" : "止まり";
       document.getElementById("ttCm").textContent = `${cm} cm`;
       document.getElementById("ttPres").textContent = `${pres.toFixed(1)} hPa`;
@@ -1198,26 +1239,36 @@
       document.getElementById("detailDateInput").value = state.dateStr;
       document.getElementById("detailTideType").textContent = moon.tide;
       document.getElementById("btnFavToggle").textContent = state.myPointIds.includes(p.id) ? "♥" : "♡";
+      // 月齢・潮回りはローカル計算で即時表示。取得が必要な値はダミーを出さず取得中表示にする
+      document.getElementById("detailMoonAge").textContent = moon.age.toFixed(1);
+      document.getElementById("detailMoonName").textContent = moon.name;
+      document.getElementById("detailMoonMeta").textContent = `潮回り: ${moon.tide}`;
+      detailData = { tidePts: [], pressure: [], wind: [], dir: [], wave: [], tempC: null, currentKt: null };
+      document.getElementById("hourlyTable").innerHTML = `<tr><th>時刻</th><td colspan="8">取得中…</td></tr>`;
+      document.getElementById("detailTempBadge").textContent = "🌡 水温 --℃";
+      document.getElementById("detailCurrentTxt").textContent = "海流 --kt";
+      renderDetailCharts();
 
       await fetchDetail(p, state.dateStr);
 
       const cols = [0,3,6,9,12,15,18,21];
-      document.getElementById("hourlyTable").innerHTML = `
-        <tr><th>時刻</th>${cols.map(c => `<td>${c}時</td>`).join("")}</tr>
-        <tr><th>風向</th>${cols.map(c => `<td>${detailData.dir[c] || "北"}</td>`).join("")}</tr>
-        <tr><th>風速</th>${cols.map(c => `<td>${(detailData.wind[c] || 3).toFixed(1)}</td>`).join("")}</tr>
-        <tr><th>波高</th>${cols.map(c => `<td>${(detailData.wave[c] || 0.3).toFixed(1)}m</td>`).join("")}</tr>
-      `;
-      document.getElementById("detailTempBadge").textContent = `🌡 水温 ${detailData.tempC.toFixed(1)}℃`;
-      document.getElementById("detailCurrentTxt").textContent = `海流 ${detailData.currentKt.toFixed(1)}kt`;
-
-      document.getElementById("detailMoonAge").textContent = moon.age.toFixed(1);
-      document.getElementById("detailMoonName").textContent = moon.name;
-      document.getElementById("detailMoonMeta").textContent = `潮回り: ${moon.tide}`;
+      if (!detailData.tidePts.length) {
+        document.getElementById("hourlyTable").innerHTML = `<tr><th>時刻</th><td colspan="8">データを取得できませんでした（通信環境をご確認ください）</td></tr>`;
+        document.getElementById("ttDir").textContent = "取得失敗";
+      } else {
+        document.getElementById("hourlyTable").innerHTML = `
+          <tr><th>時刻</th>${cols.map(c => `<td>${c}時</td>`).join("")}</tr>
+          <tr><th>風向</th>${cols.map(c => `<td>${detailData.dir[c] || "--"}</td>`).join("")}</tr>
+          <tr><th>風速</th>${cols.map(c => `<td>${typeof detailData.wind[c] === "number" ? detailData.wind[c].toFixed(1) : "--"}</td>`).join("")}</tr>
+          <tr><th>波高</th>${cols.map(c => `<td>${typeof detailData.wave[c] === "number" ? detailData.wave[c].toFixed(1) + "m" : "--"}</td>`).join("")}</tr>
+        `;
+      }
+      document.getElementById("detailTempBadge").textContent = typeof detailData.tempC === "number" ? `🌡 水温 ${detailData.tempC.toFixed(1)}℃` : "🌡 水温 --℃";
+      document.getElementById("detailCurrentTxt").textContent = typeof detailData.currentKt === "number" ? `海流 ${detailData.currentKt.toFixed(1)}kt` : "海流 --kt";
 
       document.getElementById("forecast4").innerHTML = Array.from({ length: 4 }, (_, i) => {
         const dt = new Date(d.getTime() + i * 86400000);
-        const ds = dt.toISOString().slice(0, 10);
+        const ds = fmtDateLocal(dt);
         const bi = calcBI(p, ds);
         const m = getMoon(ds);
         return `
@@ -1233,11 +1284,13 @@
       });
 
       renderDetailCharts();
+      if (!detailData.tidePts.length) document.getElementById("ttDir").textContent = "取得失敗";
     }
 
     function initMap() {
+      const cur0 = POINTS.find(p => p.id === state.activePointId) || POINTS[0];
       if (!mapObj) {
-        mapObj = L.map("mapContainer").setView([34.67, 135.22], 10);
+        mapObj = L.map("mapContainer").setView([cur0.lat, cur0.lon], 10);
         mapTileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OSM" }).addTo(mapObj);
         POINTS.forEach(p => {
           L.marker([p.lat, p.lon]).addTo(mapObj).bindTooltip(p.name).on("click", () => {
@@ -1248,26 +1301,39 @@
       }
       mapObj.invalidateSize();
       const cur = POINTS.find(p => p.id === state.activePointId) || POINTS[0];
+      mapObj.setView([cur.lat, cur.lon], Math.max(mapObj.getZoom(), 10));
       document.getElementById("mapSelectedName").textContent = cur.name;
     }
 
     async function applyRainViewerTile(step) {
       if (!radarObj) return;
       try {
-        if (!radarHost) {
+        if (!radarFrames || Date.now() - radarFrames.fetchedAt > 5 * 60 * 1000) {
           const res = await fetch("https://api.rainviewer.com/public/weather-maps.json");
           if (res.ok) {
             const json = await res.json();
-            const past = json?.radar?.past || [];
-            const latest = past[past.length - 1];
-            if (latest?.path) radarHost = `${json.host}${latest.path}/256/{z}/{x}/{y}/2/1_1.png`;
+            radarFrames = { host: json.host, past: json?.radar?.past || [], nowcast: json?.radar?.nowcast || [], fetchedAt: Date.now() };
           }
         }
         if (radarTileLayer) { radarObj.removeLayer(radarTileLayer); radarTileLayer = null; }
-        if (radarHost && state.radarMode === "rain") {
-          radarTileLayer = L.tileLayer(radarHost, { opacity: step === 0 ? 0.65 : 0.45, zIndex: 20 }).addTo(radarObj);
+        if (!radarFrames || state.radarMode !== "rain") return;
+        // step=0は最新の実況、step>0はnowcast（10分刻み）。無ければ実況を表示しラベルで明示する
+        let frame = radarFrames.past[radarFrames.past.length - 1];
+        if (step > 0) {
+          const target = Math.floor(Date.now() / 1000) + step * 600;
+          const nc = radarFrames.nowcast.slice().sort((a, b) =>
+            Math.abs(a.time - target) - Math.abs(b.time - target))[0];
+          if (nc) frame = nc;
+          else document.getElementById("radarTimeLabel").textContent = `${step * 10}分後（予測データなし・現在の雨雲を表示）`;
         }
-      } catch (_) {}
+        if (frame?.path) {
+          // RainViewerのタイルはz7まで。maxNativeZoomで拡大表示し、エラー画像を出さない
+          radarTileLayer = L.tileLayer(`${radarFrames.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`,
+            { opacity: step === 0 ? 0.65 : 0.45, zIndex: 20, maxNativeZoom: 7, maxZoom: 18 }).addTo(radarObj);
+        }
+      } catch (_) {
+        document.getElementById("radarTimeLabel").textContent = "雨雲データを取得できませんでした";
+      }
     }
 
     async function applyWindVectors() {
@@ -1322,18 +1388,63 @@
       applyRadarLayer(0);
     }
 
-    function renderAlerts() {
-      document.getElementById("alertAreasList").innerHTML = ALERT_AREAS.map(a => `
-        <div class="point-row" data-alert="${a}">
-          <span class="point-name">${a}</span>
-          <span class="sub">${state.alertArea === a ? "選択中" : ""}</span>
-        </div>
-      `).join("");
-      document.querySelectorAll("[data-alert]").forEach(el => el.onclick = () => {
-        state.alertArea = el.dataset.alert;
-        saveState();
-        switchTab("settings");
-      });
+    function escapeHtml(t) {
+      return String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    // 警報タブは常に「設定エリアの警報・注意報」を表示する。エリア選択は明示操作時のみ開く
+    async function renderAlerts() {
+      const list = document.getElementById("alertAreasList");
+      const content = document.getElementById("alertContent");
+      const showPicker = alertPickerOpen || !ALERT_AREA_CODES[state.alertArea];
+      list.style.display = showPicker ? "" : "none";
+      if (showPicker) {
+        list.innerHTML = `<div class="section-blue">警報・災害情報のエリアを選択</div>` + ALERT_AREAS.map(a => `
+          <div class="point-row" data-alert="${a}">
+            <span class="point-name">${a}</span>
+            <span class="sub">${state.alertArea === a ? "選択中" : ""}</span>
+          </div>
+        `).join("");
+        list.querySelectorAll("[data-alert]").forEach(el => el.onclick = () => {
+          state.alertArea = el.dataset.alert;
+          alertPickerOpen = false;
+          saveState();
+          renderAlerts();
+        });
+      }
+      const code = ALERT_AREA_CODES[state.alertArea];
+      if (!code) {
+        content.innerHTML = `<div class="info-box">エリアを選択すると、その地域の警報・注意報（気象庁発表）をここに表示します。</div>`;
+        return;
+      }
+      content.innerHTML = `<div class="info-box">${escapeHtml(state.alertArea)} の警報・注意報を取得中…</div>`;
+      try {
+        const res = await fetch(`https://www.jma.go.jp/bosai/warning/data/warning/${code}.json`);
+        if (!res.ok) throw new Error(String(res.status));
+        const j = await res.json();
+        // 市町村単位（areaTypes[1]）を集計し、解除以外を種類ごとにまとめる
+        const counts = {};
+        (j.areaTypes?.[1]?.areas || []).forEach(area => {
+          (area.warnings || []).forEach(w => {
+            if (w.status && w.status !== "解除") counts[w.code] = (counts[w.code] || 0) + 1;
+          });
+        });
+        const active = Object.entries(counts).sort((a, b) => a[0].localeCompare(b[0]));
+        const dt = j.reportDatetime ? new Date(j.reportDatetime) : null;
+        const dtTxt = dt ? `${dt.getMonth() + 1}月${dt.getDate()}日 ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")} 発表` : "";
+        content.innerHTML = `
+          <div style="font-weight:800;font-size:15px;margin-bottom:4px;">${escapeHtml(state.alertArea)}</div>
+          <div class="sub" style="margin-bottom:10px;">${escapeHtml(j.publishingOffice || "気象庁")} ${dtTxt}</div>
+          ${j.headlineText ? `<div class="info-box" style="margin-bottom:10px;">${escapeHtml(j.headlineText)}</div>` : ""}
+          ${active.length
+            ? active.map(([c, n]) => `<div class="point-row"><span class="point-name">⚠ ${escapeHtml(JMA_WARNING_NAMES[c] || `警報・注意報（コード${c}）`)}</span><span class="sub">${n}地域</span></div>`).join("")
+            : `<div class="info-box">現在、警報・注意報は発表されていません。</div>`}
+          <div class="sub" style="margin-top:10px;">出典：気象庁。最新の公式情報は <a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener" style="color:#7dd3fc;">気象庁の警報・注意報ページ</a> でご確認ください。</div>`;
+      } catch (_) {
+        content.innerHTML = `
+          <div class="info-box">${escapeHtml(state.alertArea)} の警報・注意報を取得できませんでした（通信環境をご確認ください）。<br />
+          公式情報は <a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener" style="color:#7dd3fc;">気象庁の警報・注意報ページ</a> でご確認ください。</div>`;
+      }
     }
 
     function renderSettings() {
@@ -1374,12 +1485,10 @@
         document.getElementById("btnFavToggle").textContent = state.myPointIds.includes(id) ? "♥" : "♡";
       };
       document.getElementById("btnPrevDay").onclick = () => {
-        const dt = new Date(state.dateStr + "T00:00:00"); dt.setDate(dt.getDate() - 1);
-        state.dateStr = dt.toISOString().slice(0, 10); saveState(); renderDetail();
+        state.dateStr = addDaysStr(state.dateStr, -1); saveState(); renderDetail();
       };
       document.getElementById("btnNextDay").onclick = () => {
-        const dt = new Date(state.dateStr + "T00:00:00"); dt.setDate(dt.getDate() + 1);
-        state.dateStr = dt.toISOString().slice(0, 10); saveState(); renderDetail();
+        state.dateStr = addDaysStr(state.dateStr, 1); saveState(); renderDetail();
       };
       document.getElementById("detailDateInput").onchange = e => {
         if (e.target.value) { state.dateStr = e.target.value; saveState(); renderDetail(); }
@@ -1411,7 +1520,8 @@
         applyRadarLayer(step);
       });
 
-      document.getElementById("btnGotoAlerts").onclick = () => switchTab("alerts");
+      document.getElementById("btnGotoAlerts").onclick = () => { alertPickerOpen = true; switchTab("alerts"); };
+      document.getElementById("btnChangeAlertArea").onclick = () => { alertPickerOpen = !alertPickerOpen; renderAlerts(); };
       document.getElementById("svHome").onchange = () => { state.startView = "home"; saveState(); };
       document.getElementById("svDetail").onchange = () => { state.startView = "detail"; saveState(); };
       document.getElementById("tgSuction").onchange = e => { state.suctionEffect = e.target.checked; saveState(); renderDetailCharts(); };
@@ -1419,6 +1529,8 @@
     }
 
     loadState();
+    if (!state.dateStr || state.dateStr < todayStr()) state.dateStr = todayStr();
+    if (state.dateStr === todayStr()) state.scrubHour = nowHourFloat();
     initEvents();
     switchTab(state.startView === "detail" ? "detail" : "home");
   </script>
