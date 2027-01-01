@@ -169,6 +169,13 @@
     .bi-badge .k { background: var(--bi); color: var(--bi-text); padding: 2px 5px; }
     .bi-badge .v { color: #fde047; padding: 2px 6px; min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
     .chev { color: #cbd5e1; font-size: 16px; }
+    button.bi-badge { cursor: pointer; font-family: inherit; padding: 0; }
+    .bi-help-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 2px; border-bottom: 1px solid rgba(148,163,184,0.14); font-size: 13px; }
+    .bi-help-note { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 10px; }
+    .next-extreme { margin: 0 10px 6px; padding: 8px 10px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.4); border-radius: 8px; font-size: 13px; font-weight: 700; text-align: center; }
+    .data-meta { padding: 2px 12px 10px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+    td.caution { color: #fbbf24; font-weight: 800; }
+    td.danger { color: #f87171; font-weight: 900; }
 
     /* Header bar for subviews */
     .topbar {
@@ -633,7 +640,7 @@
     <section id="view-detail" class="view">
       <div class="detail-hero">
         <div class="detail-head-row">
-          <span class="bi-tag">BI</span>
+          <button class="bi-badge" id="detailBiBadge" type="button" aria-label="BIの説明を開く"><span class="k">BI</span><span class="v" id="detailBiValue">--</span></button>
           <div style="display:flex;align-items:center;gap:6px;">
             <button class="btn-sm" id="btnBackHome" type="button">＜</button>
             <strong style="font-size:17px;" id="detailTitle">--</strong>
@@ -673,7 +680,9 @@
         </div>
         <svg class="chart" id="detailTideSvg" viewBox="0 0 480 190"></svg>
       </div>
+      <div class="next-extreme" id="nextExtreme" style="display:none;"></div>
       <div class="extremes-strip" id="detailExtStrip"></div>
+      <div class="data-meta" id="detailDataMeta"></div>
 
       <div class="pressure-head">
         <span>気圧 ▲</span>
@@ -807,6 +816,17 @@
     </div>
   </div>
 
+  <!-- BI説明モーダル -->
+  <div class="modal" id="biModal">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong id="biModalTitle">BI（Bite Index）とは</strong>
+        <button class="btn-sm" id="btnCloseBiModal" type="button">閉じる</button>
+      </div>
+      <div id="biModalBody"></div>
+    </div>
+  </div>
+
   <!-- 下部6タブナビ -->
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="home" type="button"><span class="ico">🏠</span>HOME</button>
@@ -896,7 +916,7 @@
     let alertPickerOpen = false;
     let windLayerGroup = null;
     const liveBiMap = {};
-    let detailData = { tidePts: [], pressure: [], wind: [], dir: [], wave: [], tempC: null, currentKt: null };
+    let detailData = { tidePts: [], pressure: [], wind: [], dir: [], wave: [], tempC: null, currentKt: null, extremes: [], tideEstimated: false, filledEstimated: false, fetchedAt: null };
 
     function loadState() {
       try {
@@ -926,12 +946,40 @@
       return { age, tide, name: age < 2 ? "新月" : age < 9 ? "上弦" : age < 16.5 ? "満月" : "下弦" };
     }
 
-    function calcBI(point, dateStr) {
+    // BI = 潮回りによる土台 ＋（更新時のみ）風・気圧の補正。10点満点の目安で、高いほど条件が良い。
+    // 魚種・水温・ポイント特性・時間帯は未反映の簡易指標であり、釣果を保証するものではない。
+    function biBreakdown(point, dateStr, live) {
       const m = getMoon(dateStr);
-      const seed = dateStr.split("-").reduce((a, n) => a * 31 + Number(n), 7) + point.name.length * 13;
-      const base = m.tide === "大潮" ? 8.1 : m.tide === "中潮" ? 7.3 : 6.0;
-      const val = base + ((seed % 20) - 9) / 10;
-      return Math.max(2.0, Math.min(9.6, Number(val.toFixed(1))));
+      const base = m.tide === "大潮" ? 8.1 : m.tide === "中潮" ? 7.3 : m.tide === "若潮" ? 6.4 : 6.0;
+      const windAdj = live ? live.windAdj : 0;
+      const presAdj = live ? live.presAdj : 0;
+      const total = Math.max(1.5, Math.min(9.8, Number((base + windAdj + presAdj).toFixed(1))));
+      return { tide: m.tide, base, windAdj, presAdj, total, live: !!live };
+    }
+    function calcBI(point, dateStr) {
+      return biBreakdown(point, dateStr, null).total;
+    }
+    function openBiHelp(pointId, dateStr) {
+      const p = POINTS.find(x => x.id === pointId) || POINTS[0];
+      const ds = dateStr || state.dateStr;
+      const live = liveBiMap[p.id] || null;
+      const b = biBreakdown(p, ds, live);
+      const fmtAdj = v => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
+      document.getElementById("biModalTitle").textContent = `BI（Bite Index）— ${p.name}`;
+      document.getElementById("biModalBody").innerHTML = `
+        <div class="bi-help-row"><span>現在のBI</span><strong style="color:#fde047;font-size:18px;">${b.total.toFixed(1)} / 10</strong></div>
+        <div class="bi-help-row"><span>潮回り（${b.tide}）の土台</span><span>${b.base.toFixed(1)}</span></div>
+        <div class="bi-help-row"><span>風の補正${live ? `（風速 ${live.ws.toFixed(1)}m/s）` : ""}</span><span>${live ? fmtAdj(b.windAdj) : "未反映"}</span></div>
+        <div class="bi-help-row"><span>気圧の補正${live ? `（${Math.round(live.pr)}hPa）` : ""}</span><span>${live ? fmtAdj(b.presAdj) : "未反映"}</span></div>
+        <p class="bi-help-note">
+          BIは10点満点の目安で、<strong>高いほど釣りの条件が良い</strong>ことを表す簡易指標です。
+          大潮・中潮など潮回りによる土台に、HOMEの「更新」を押したときは現在の風速と気圧で補正します
+          （強風はマイナス、低気圧寄りはプラス）。${live ? "" : "いまは風・気圧が未反映なので、HOMEで更新すると補正が入ります。"}
+          <br>目安：8以上＝好条件、6〜8＝普通、6未満＝厳しめ。
+          魚種・水温・ポイントごとの特性・時間帯は反映していないため、釣果を保証するものではありません。
+          安全判断は警報・風・波の表示を優先してください。
+        </p>`;
+      document.getElementById("biModal").classList.add("open");
     }
 
     function switchTab(tab) {
@@ -959,7 +1007,7 @@
             <span class="point-heart">♥</span>
             <span class="point-name">${p.name}</span>
             <span class="point-weather">${wIco}</span>
-            <span class="bi-badge"><span class="k">BI</span><span class="v">${bi.toFixed(1)}</span></span>
+            <button class="bi-badge" type="button" data-bi="${p.id}" aria-label="BIの説明を開く"><span class="k">BI</span><span class="v">${bi.toFixed(1)}</span></button>
             <span class="chev">＞</span>
           </div>
         `;
@@ -970,6 +1018,9 @@
           saveState();
           switchTab("detail");
         });
+      });
+      wrap.querySelectorAll("[data-bi]").forEach(el => {
+        el.addEventListener("click", (ev) => { ev.stopPropagation(); openBiHelp(el.dataset.bi); });
       });
     }
 
@@ -997,7 +1048,7 @@
             const windAdj = ws > 8 ? -1.4 : ws > 5 ? -0.6 : 0.3;
             const presAdj = (1016 - pr) * 0.04;
             const bi = Math.max(1.5, Math.min(9.8, Number((base + windAdj + presAdj).toFixed(1))));
-            liveBiMap[p.id] = { bi, icon: rain > 0.2 ? "☂" : (ws > 6 ? "💨" : "☁"), ts: Date.now() };
+            liveBiMap[p.id] = { bi, icon: rain > 0.2 ? "☂" : (ws > 6 ? "💨" : "☁"), ts: Date.now(), ws, pr, rain, windAdj, presAdj: Number(presAdj.toFixed(1)) };
           }
         } catch (_) {}
         done++;
@@ -1090,13 +1141,18 @@
         const wj = wr.ok ? await wr.json() : null;
         const mj = mr.ok ? await mr.json() : null;
 
-        const pres = (wj?.hourly?.surface_pressure || []).slice(0, 24).map(v => typeof v === "number" ? v : 1013);
-        const wind = (wj?.hourly?.wind_speed_10m || []).slice(0, 24).map(v => typeof v === "number" ? v : 3.5);
+        const presRaw = (wj?.hourly?.surface_pressure || []).slice(0, 24);
+        const windRaw = (wj?.hourly?.wind_speed_10m || []).slice(0, 24);
+        const filledEstimated = presRaw.length < 24 || windRaw.length < 24
+          || presRaw.some(v => typeof v !== "number") || windRaw.some(v => typeof v !== "number");
+        const pres = presRaw.map(v => typeof v === "number" ? v : 1013);
+        const wind = windRaw.map(v => typeof v === "number" ? v : 3.5);
         const dir = (wj?.hourly?.wind_direction_10m || []).slice(0, 24).map(v => degToDir(v));
         const wave = (mj?.hourly?.wave_height || []).slice(0, 24).map(v => typeof v === "number" ? v : null);
 
         const slRaw = (mj?.hourly?.sea_level_height_msl || []).slice(0, 24);
         const numeric = slRaw.filter(v => typeof v === "number");
+        const tideEstimated = numeric.length < 12;
         let tidePts = [];
         if (numeric.length >= 12) {
           const minM = Math.min(...numeric);
@@ -1122,12 +1178,42 @@
           dir: dir.length === 24 ? dir : new Array(24).fill("北"),
           wave: wave.length === 24 ? wave : new Array(24).fill(null),
           tempC: typeof mj?.current?.sea_surface_temperature === "number" ? mj.current.sea_surface_temperature : null,
-          currentKt: typeof mj?.current?.ocean_current_velocity === "number" ? mj.current.ocean_current_velocity * 0.539957 : null
+          currentKt: typeof mj?.current?.ocean_current_velocity === "number" ? mj.current.ocean_current_velocity * 0.539957 : null,
+          extremes: [], tideEstimated, filledEstimated, fetchedAt: Date.now()
         };
       } catch (_) {
         // 取得失敗時にそれらしい数値を捏造しない（画面側で「取得できませんでした」と表示）
-        detailData = { tidePts: [], pressure: [], wind: [], dir: [], wave: [], tempC: null, currentKt: null };
+        detailData = { tidePts: [], pressure: [], wind: [], dir: [], wave: [], tempC: null, currentKt: null, extremes: [], tideEstimated: false, filledEstimated: false, fetchedAt: null };
       }
+    }
+
+    // 1時間刻みデータの極値まわりを放物線補間して、満潮・干潮の分単位の推定時刻を求める
+    function findExtremes(pts) {
+      const ex = [];
+      for (let i = 1; i < pts.length - 1; i++) {
+        const y1 = pts[i-1].cm, y2 = pts[i].cm, y3 = pts[i+1].cm;
+        const isHigh = y2 > y1 && y2 >= y3;
+        const isLow = y2 < y1 && y2 <= y3;
+        if (!isHigh && !isLow) continue;
+        const denom = y1 - 2 * y2 + y3;
+        let offset = denom !== 0 ? 0.5 * (y1 - y3) / denom : 0;
+        offset = Math.max(-1, Math.min(1, offset));
+        const cm = Math.round(y2 - 0.25 * (y1 - y3) * offset);
+        ex.push({ type: isHigh ? "満潮" : "干潮", h: pts[i].h + offset, cm });
+      }
+      return ex;
+    }
+    function fmtHourMin(hFloat) {
+      const total = Math.max(0, Math.min(24 * 60, Math.round(hFloat * 60)));
+      return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+    }
+    function renderNextExtreme() {
+      const el = document.getElementById("nextExtreme");
+      const ex = (detailData.extremes || []).find(e => e.h > state.scrubHour + 1 / 60);
+      if (!ex) { el.style.display = "none"; el.textContent = ""; return; }
+      const diffMin = Math.max(0, Math.round((ex.h - state.scrubHour) * 60));
+      el.style.display = "block";
+      el.textContent = `次の${ex.type} ${fmtHourMin(ex.h)}（推定）${ex.cm}cm ・ あと${Math.floor(diffMin / 60)}時間${diffMin % 60}分`;
     }
 
     function renderDetailCharts() {
@@ -1136,6 +1222,8 @@
         document.getElementById("detailTideSvg").innerHTML = "";
         document.getElementById("pressureSvg").innerHTML = "";
         document.getElementById("detailExtStrip").innerHTML = "";
+        detailData.extremes = [];
+        renderNextExtreme();
         updateDetailScrub(state.scrubHour);
         return;
       }
@@ -1163,13 +1251,10 @@
         <circle id="dCurDot" cx="${tx(state.scrubHour)}" cy="${ty(pts[Math.round(state.scrubHour)].cm)}" r="5.5" fill="#34d399" stroke="#000" stroke-width="1.5"/>
       `;
 
-      const ex = [];
-      for (let i = 1; i < pts.length - 1; i++) {
-        if (pts[i].cm >= pts[i-1].cm && pts[i].cm >= pts[i+1].cm) ex.push({ type: "満潮", h: pts[i].h, cm: pts[i].cm });
-        else if (pts[i].cm <= pts[i-1].cm && pts[i].cm <= pts[i+1].cm) ex.push({ type: "干潮", h: pts[i].h, cm: pts[i].cm });
-      }
+      const ex = findExtremes(pts);
+      detailData.extremes = ex;
       document.getElementById("detailExtStrip").innerHTML = ex.slice(0, 4).map(e =>
-        `<button class="ext-pill" data-h="${e.h}">${e.type} <strong>${String(e.h).padStart(2,"0")}:00</strong> ${e.cm}cm</button>`
+        `<button class="ext-pill" data-h="${e.h}" title="1時間刻みデータからの補間推定">${e.type} <strong>${fmtHourMin(e.h)}</strong> ${e.cm}cm（推定）</button>`
       ).join("");
       document.querySelectorAll("#detailExtStrip [data-h]").forEach(b => b.onclick = () => updateDetailScrub(Number(b.dataset.h)));
 
@@ -1210,6 +1295,7 @@
         document.getElementById("ttCm").textContent = "-- cm";
         document.getElementById("ttPres").textContent = "---- hPa";
         document.getElementById("pressureNow").textContent = "----.-";
+        renderNextExtreme();
         return;
       }
       document.getElementById("ttDir").textContent = nextCm > cm ? "上げ" : nextCm < cm ? "下げ" : "止まり";
@@ -1228,6 +1314,7 @@
         cl.setAttribute("x1", x); cl.setAttribute("x2", x);
         cd.setAttribute("cx", x); cd.setAttribute("cy", y);
       }
+      renderNextExtreme();
     }
 
     async function renderDetail() {
@@ -1243,7 +1330,9 @@
       document.getElementById("detailMoonAge").textContent = moon.age.toFixed(1);
       document.getElementById("detailMoonName").textContent = moon.name;
       document.getElementById("detailMoonMeta").textContent = `潮回り: ${moon.tide}`;
-      detailData = { tidePts: [], pressure: [], wind: [], dir: [], wave: [], tempC: null, currentKt: null };
+      detailData = { tidePts: [], pressure: [], wind: [], dir: [], wave: [], tempC: null, currentKt: null, extremes: [], tideEstimated: false, filledEstimated: false, fetchedAt: null };
+      document.getElementById("detailBiValue").textContent = (liveBiMap[p.id] ? liveBiMap[p.id].bi : calcBI(p, state.dateStr)).toFixed(1);
+      document.getElementById("detailDataMeta").textContent = "";
       document.getElementById("hourlyTable").innerHTML = `<tr><th>時刻</th><td colspan="8">取得中…</td></tr>`;
       document.getElementById("detailTempBadge").textContent = "🌡 水温 --℃";
       document.getElementById("detailCurrentTxt").textContent = "海流 --kt";
@@ -1256,15 +1345,26 @@
         document.getElementById("hourlyTable").innerHTML = `<tr><th>時刻</th><td colspan="8">データを取得できませんでした（通信環境をご確認ください）</td></tr>`;
         document.getElementById("ttDir").textContent = "取得失敗";
       } else {
+        const windCls = v => typeof v !== "number" ? "" : v >= 10 ? "danger" : v >= 7 ? "caution" : "";
+        const waveCls = v => typeof v !== "number" ? "" : v >= 1.5 ? "danger" : v >= 1.0 ? "caution" : "";
         document.getElementById("hourlyTable").innerHTML = `
           <tr><th>時刻</th>${cols.map(c => `<td>${c}時</td>`).join("")}</tr>
           <tr><th>風向</th>${cols.map(c => `<td>${detailData.dir[c] || "--"}</td>`).join("")}</tr>
-          <tr><th>風速</th>${cols.map(c => `<td>${typeof detailData.wind[c] === "number" ? detailData.wind[c].toFixed(1) : "--"}</td>`).join("")}</tr>
-          <tr><th>波高</th>${cols.map(c => `<td>${typeof detailData.wave[c] === "number" ? detailData.wave[c].toFixed(1) + "m" : "--"}</td>`).join("")}</tr>
+          <tr><th>風速(m/s)</th>${cols.map(c => `<td class="${windCls(detailData.wind[c])}">${typeof detailData.wind[c] === "number" ? detailData.wind[c].toFixed(1) : "--"}</td>`).join("")}</tr>
+          <tr><th>波高</th>${cols.map(c => `<td class="${waveCls(detailData.wave[c])}">${typeof detailData.wave[c] === "number" ? detailData.wave[c].toFixed(1) + "m" : "--"}</td>`).join("")}</tr>
         `;
       }
       document.getElementById("detailTempBadge").textContent = typeof detailData.tempC === "number" ? `🌡 水温 ${detailData.tempC.toFixed(1)}℃` : "🌡 水温 --℃";
       document.getElementById("detailCurrentTxt").textContent = typeof detailData.currentKt === "number" ? `海流 ${detailData.currentKt.toFixed(1)}kt` : "海流 --kt";
+      if (detailData.fetchedAt) {
+        const ft = new Date(detailData.fetchedAt);
+        const notes = [];
+        if (detailData.tideEstimated) notes.push("潮位は海面水位データが取れないため推定（近似）表示");
+        if (detailData.filledEstimated) notes.push("気圧・風速の一部は推定補完");
+        notes.push("満潮・干潮時刻は1時間刻みデータからの補間推定");
+        document.getElementById("detailDataMeta").textContent =
+          `出典：Open-Meteo（気象・海洋予報）／ ${String(ft.getHours()).padStart(2,"0")}:${String(ft.getMinutes()).padStart(2,"0")} 取得。${notes.join("。")}。`;
+      }
 
       document.getElementById("forecast4").innerHTML = Array.from({ length: 4 }, (_, i) => {
         const dt = new Date(d.getTime() + i * 86400000);
@@ -1275,12 +1375,15 @@
           <div class="fc-card ${i === 0 ? "active" : ""}" data-ds="${ds}">
             <div>${dt.getDate()}日</div>
             <div style="color:var(--muted);">${m.tide}</div>
-            <div style="margin-top:4px;"><span class="bi-badge"><span class="k">BI</span><span class="v">${bi.toFixed(1)}</span></span></div>
+            <div style="margin-top:4px;"><button class="bi-badge" type="button" data-bi-date="${ds}" aria-label="BIの説明を開く"><span class="k">BI</span><span class="v">${bi.toFixed(1)}</span></button></div>
           </div>
         `;
       }).join("");
       document.querySelectorAll("#forecast4 [data-ds]").forEach(c => c.onclick = () => {
         state.dateStr = c.dataset.ds; saveState(); renderDetail();
+      });
+      document.querySelectorAll("#forecast4 [data-bi-date]").forEach(b => b.onclick = (ev) => {
+        ev.stopPropagation(); openBiHelp(p.id, b.dataset.biDate);
       });
 
       renderDetailCharts();
@@ -1512,6 +1615,11 @@
       document.getElementById("btnPrefSearch").onclick = openPointModal;
       document.getElementById("btnAddPoint").onclick = openPointModal;
       document.getElementById("btnCloseModal").onclick = () => document.getElementById("pointModal").classList.remove("open");
+      document.getElementById("btnCloseBiModal").onclick = () => document.getElementById("biModal").classList.remove("open");
+      document.getElementById("biModal").addEventListener("click", e => {
+        if (e.target.id === "biModal") e.target.classList.remove("open");
+      });
+      document.getElementById("detailBiBadge").onclick = () => openBiHelp(state.activePointId);
       document.getElementById("btnGpsSearch").onclick = () => {
         if (!navigator.geolocation) return openPointModal();
         navigator.geolocation.getCurrentPosition(pos => {
