@@ -7,6 +7,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Tide & Bite" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="Tide & Bite" />
+  <meta name="description" content="潮位グラフ、満潮・干潮、風・波、雨雲レーダー、警報・注意報を確認できる釣り用アプリ" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" sizes="any" href="icons/icon.svg" />
+  <!-- iOS may ignore SVG apple-touch-icons; the manifest SVG is used elsewhere. -->
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
   <title>Tide & Bite — TIDE GRAPH BI Style</title>
   <script>
     // 屋外モードの保存値を描画前に反映してちらつきを防ぐ
@@ -724,6 +731,93 @@
     :root.outdoor .leaflet-container { background: #e8eef7; }
     :root.outdoor .home-card-btn { border: 2px solid #0369a1; box-shadow: 0 4px 12px rgba(15,23,42,0.25); }
     :root.outdoor .brand { text-shadow: none; }
+
+    /* PWA: install / offline / update notices */
+    .pwa-install-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin: 12px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+    }
+    .pwa-install-banner.show { display: flex; }
+    .pwa-install-copy { flex: 1; min-width: 0; }
+    .pwa-install-copy strong { display: block; font-size: 15px; }
+    .pwa-install-copy span { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .pwa-install-btn {
+      flex-shrink: 0;
+      min-height: 48px;
+      padding: 10px 13px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pwa-dismiss-btn {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .pwa-setting-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .pwa-status { font-size: 12px; color: var(--muted); font-weight: 700; text-align: right; }
+    .pwa-ios-help { display: none; }
+    .pwa-ios-help.show { display: block; }
+    .offline-indicator {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(var(--nav-h) + var(--safe-bottom) + 10px);
+      z-index: 150;
+      width: calc(100% - 24px);
+      max-width: 516px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: #7c2d12;
+      color: #fff7ed;
+      border: 1px solid #fdba74;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.42);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+      text-align: center;
+      display: none;
+    }
+    .offline-indicator.show { display: block; }
+    .pwa-update-toast {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(var(--nav-h) + var(--safe-bottom) + 10px);
+      z-index: 160;
+      width: calc(100% - 24px);
+      max-width: 516px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.42);
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+    .pwa-update-toast.show { display: flex; }
+    .offline-indicator.show + .pwa-update-toast.show { bottom: calc(var(--nav-h) + var(--safe-bottom) + 76px); }
+    .pwa-update-copy { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.45; }
+    .pwa-update-copy span { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
   </style>
 </head>
 <body>
@@ -744,6 +838,14 @@
             <div class="home-card-icon">📍</div>
           </button>
         </div>
+      </div>
+      <div class="pwa-install-banner" id="pwaInstallBanner" role="region" aria-label="ホーム画面への追加">
+        <div class="pwa-install-copy">
+          <strong>ホーム画面に追加</strong>
+          <span>アプリのようにすぐ開けて、オフラインでも画面を表示できます。</span>
+        </div>
+        <button class="pwa-install-btn" id="btnPwaInstallHome" type="button">追加する</button>
+        <button class="pwa-dismiss-btn" id="btnPwaInstallDismiss" type="button" aria-label="ホーム画面追加の案内を閉じる">×</button>
       </div>
       <div class="section-bar">
         <span>マイポイント</span>
@@ -940,6 +1042,21 @@
         <div style="font-size:14px;font-weight:700;">グラフの潮位の目盛りを自動調整</div>
         <input class="toggle" type="checkbox" id="tgAutoScale" />
       </div>
+
+      <div class="section-blue">アプリ</div>
+      <div class="setting-card">
+        <div>
+          <div style="font-size:15px;font-weight:700;">ホーム画面に追加</div>
+          <div class="sub">アプリのように起動でき、オフラインでも画面を開けます。潮位・警報などの最新データ取得には通信が必要です。</div>
+        </div>
+        <div class="pwa-setting-actions">
+          <button class="pwa-install-btn" id="btnPwaInstallSettings" type="button" hidden>追加する</button>
+          <span class="pwa-status" id="pwaInstallStatus">確認中…</span>
+        </div>
+      </div>
+      <div class="setting-desc pwa-ios-help" id="pwaIosHelp">
+        iPhone / iPadでは、Safariの共有ボタン（□に↑）をタップし、「ホーム画面に追加」を選んでください。
+      </div>
     </section>
   </div>
 
@@ -964,6 +1081,15 @@
       </div>
       <div id="biModalBody"></div>
     </div>
+  </div>
+
+  <div class="offline-indicator" id="offlineIndicator" role="status" aria-live="polite">
+    オフラインです。画面は表示できますが、潮位・風・警報などの最新データは取得できません。
+  </div>
+  <div class="pwa-update-toast" id="pwaUpdateToast" role="status" aria-live="polite">
+    <div class="pwa-update-copy">新しいバージョンがあります<span>再読み込みすると最新版に切り替わります。</span></div>
+    <button class="pwa-install-btn" id="btnPwaReload" type="button">再読み込み</button>
+    <button class="pwa-dismiss-btn" id="btnPwaUpdateDismiss" type="button" aria-label="更新案内を閉じる">×</button>
   </div>
 
   <!-- 下部6タブナビ -->
@@ -1850,6 +1976,172 @@
     if (state.dateStr === todayStr()) state.scrubHour = nowHourFloat();
     initEvents();
     switchTab(state.startView === "detail" ? "detail" : "home");
+  </script>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const DISMISS_KEY = "tide_bite_pwa_install_dismissed";
+      let deferredInstallPrompt = null;
+      let waitingWorker = null;
+      let reloadingForUpdate = false;
+
+      const $ = (id) => document.getElementById(id);
+      const banner = $("pwaInstallBanner");
+      const homeInstallBtn = $("btnPwaInstallHome");
+      const settingsInstallBtn = $("btnPwaInstallSettings");
+      const dismissBtn = $("btnPwaInstallDismiss");
+      const status = $("pwaInstallStatus");
+      const iosHelp = $("pwaIosHelp");
+      const offlineIndicator = $("offlineIndicator");
+      const updateToast = $("pwaUpdateToast");
+      const reloadBtn = $("btnPwaReload");
+      const updateDismissBtn = $("btnPwaUpdateDismiss");
+
+      function isStandalone() {
+        return window.matchMedia("(display-mode: standalone)").matches ||
+          window.navigator.standalone === true;
+      }
+
+      function isIos() {
+        const ua = window.navigator.userAgent || "";
+        return /iPad|iPhone|iPod/.test(ua) ||
+          (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+      }
+
+      function installDismissed() {
+        try { return localStorage.getItem(DISMISS_KEY) === "1"; } catch (_) { return false; }
+      }
+
+      function updateInstallUi() {
+        const standalone = isStandalone();
+        const canPrompt = !!deferredInstallPrompt && !standalone;
+        const ios = isIos() && !standalone;
+
+        if (banner) banner.classList.toggle("show", canPrompt && !installDismissed());
+        if (settingsInstallBtn) settingsInstallBtn.hidden = !canPrompt;
+        if (iosHelp) iosHelp.classList.toggle("show", ios);
+        if (status) {
+          status.textContent = standalone
+            ? "追加済み"
+            : canPrompt
+              ? "追加できます"
+              : ios
+                ? "Safariから追加"
+                : "ブラウザのメニューから追加";
+        }
+      }
+
+      async function promptInstall() {
+        if (!deferredInstallPrompt) return;
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        updateInstallUi();
+        try {
+          await promptEvent.prompt();
+          await promptEvent.userChoice;
+        } catch (_) {
+          // The browser may reject a prompt that is no longer available.
+        }
+        updateInstallUi();
+      }
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        updateInstallUi();
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        updateInstallUi();
+      });
+
+      if (homeInstallBtn) homeInstallBtn.addEventListener("click", promptInstall);
+      if (settingsInstallBtn) settingsInstallBtn.addEventListener("click", promptInstall);
+      if (dismissBtn) {
+        dismissBtn.addEventListener("click", () => {
+          try { localStorage.setItem(DISMISS_KEY, "1"); } catch (_) {}
+          updateInstallUi();
+        });
+      }
+
+      function updateOnlineUi() {
+        if (offlineIndicator) {
+          offlineIndicator.classList.toggle("show", !window.navigator.onLine);
+        }
+      }
+      window.addEventListener("online", updateOnlineUi);
+      window.addEventListener("offline", updateOnlineUi);
+
+      function showUpdateToast(worker) {
+        waitingWorker = worker || waitingWorker;
+        if (updateToast) updateToast.classList.add("show");
+      }
+
+      if (updateDismissBtn) {
+        updateDismissBtn.addEventListener("click", () => {
+          if (updateToast) updateToast.classList.remove("show");
+        });
+      }
+
+      if (reloadBtn) {
+        reloadBtn.addEventListener("click", () => {
+          if (waitingWorker) {
+            waitingWorker.postMessage({ type: "SKIP_WAITING" });
+            // controllerchange normally triggers the reload. This fallback
+            // covers browsers that activate without firing it promptly.
+            window.setTimeout(() => {
+              if (!reloadingForUpdate) window.location.reload();
+            }, 1500);
+          } else {
+            window.location.reload();
+          }
+        });
+      }
+
+      function watchRegistration(registration) {
+        if (registration.waiting && window.navigator.serviceWorker.controller) {
+          showUpdateToast(registration.waiting);
+        }
+        registration.addEventListener("updatefound", () => {
+          const installing = registration.installing;
+          if (!installing) return;
+          installing.addEventListener("statechange", () => {
+            if (installing.state === "installed" && window.navigator.serviceWorker.controller) {
+              showUpdateToast(registration.waiting || installing);
+            }
+          });
+        });
+      }
+
+      function canRegisterServiceWorker() {
+        if (!("serviceWorker" in window.navigator)) return false;
+        if (window.location.protocol === "https:") return true;
+        return window.location.protocol === "http:" &&
+          ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+      }
+
+      if (canRegisterServiceWorker()) {
+        window.navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (!waitingWorker || reloadingForUpdate) return;
+          reloadingForUpdate = true;
+          window.location.reload();
+        });
+        window.addEventListener("load", () => {
+          window.navigator.serviceWorker
+            .register("./sw.js", { scope: "./" })
+            .then(watchRegistration)
+            .catch(() => {
+              // PWA support is progressive enhancement; the site still works.
+            });
+        });
+      }
+
+      updateInstallUi();
+      updateOnlineUi();
+    })();
   </script>
 </body>
 </html>
